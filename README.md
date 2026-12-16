@@ -1007,18 +1007,20 @@ The new architecture and functional requirements must be established before impl
 | Component | Intended technology / status |
 
 |---|---|
-| Core backend | Go |
-| Database | PostgreSQL |
-| Backend for Frontend | Next.js server-side BFF |
+| Core backend | Go — foundation implemented: health checks, auth, company context, audit, SMS notifications |
+| Database | PostgreSQL — foundation schema and migrations implemented |
+| Backend for Frontend | Next.js server-side BFF — implemented in `frontend/app/api/` |
 
-| Web frontend | Next.js |
+| Web frontend | Next.js — login and SMS notification console implemented |
 
 | USSD | Planned integration |
 | Bank disbursement | Planned integration |
-| SMS | Planned integration |
-| Multi-company tenancy | Core architectural requirement |
+| SMS | Outbox, templates, worker and development log adapter implemented; real SMS gateway pending |
+| Multi-company tenancy | Core architectural requirement — enforced for auth and SMS notifications; other modules pending |
 
 | SaaS subscriptions | Planned capability |
+
+See `docs/api/notifications.md` for the implemented API and `backend/README.md` / `frontend/README.md` for run instructions.
 
 A planned feature must not be represented as implemented until it has been developed and verified.
 

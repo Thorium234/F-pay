@@ -1,0 +1,24 @@
+# Environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Node / Next.js
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# Go build output and test artifacts
+backend/bin/
+backend/fpay-api
+backend/fpay-seed
+*.test
+coverage.out
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
