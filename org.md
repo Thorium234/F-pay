@@ -38,3 +38,4 @@ F-Pay is a digital platform designed to replace manual cash-based settlement wit
 F-Pay addresses critical pain points in the coffee value chain that affect livelihoods, trust in cooperatives, and rural safety. By leveraging existing mobile infrastructure (USSD, SMS, and apps) together with modern ledger technology, the solution is practical for the Kenyan smallholder context while offering a clear upgrade path toward greater formalization and financial inclusion.
 
 ---
+now let me tell you what to solve i leave in kenya western where we have sugar companies that still pay famers via the bank  we can solve the problem for this companies by creatig a backend service via go, a backend for frontend, frontend of nextjs and ussd for low end application where money is distributed directly from the companies account to farmers after the period of payent reached give me a project title let it be one word use even kiswahili like miwaSmart
