@@ -29,6 +29,12 @@ const (
 	PermBankAccountsManage = "bank_accounts.manage"
 )
 
+// Permissions used by agricultural setup (locations, sectors and crops).
+const (
+	PermCompanyView   = "company.view"
+	PermCompanyManage = "company.manage"
+)
+
 var rolePermissions = map[string][]string{
 	RoleCompanyAdmin: {
 		PermNotificationsView,
@@ -37,6 +43,8 @@ var rolePermissions = map[string][]string{
 		PermFarmersManage,
 		PermBankAccountsView,
 		PermBankAccountsManage,
+		PermCompanyView,
+		PermCompanyManage,
 	},
 	RoleFinanceManager: {
 		PermNotificationsView,
@@ -44,25 +52,30 @@ var rolePermissions = map[string][]string{
 		PermFarmersView,
 		PermBankAccountsView,
 		PermBankAccountsManage,
+		PermCompanyView,
 	},
 	RoleFinanceApprover: {
 		PermNotificationsView,
 		PermFarmersView,
 		PermBankAccountsView,
+		PermCompanyView,
 	},
 	RoleFarmerRegistrationOffice: {
 		PermFarmersView,
 		PermFarmersManage,
 		PermBankAccountsView,
 		PermBankAccountsManage,
+		PermCompanyView,
 	},
 	RoleDeliveryOfficer: {
 		PermFarmersView,
+		PermCompanyView,
 	},
 	RoleAuditor: {
 		PermNotificationsView,
 		PermFarmersView,
 		PermBankAccountsView,
+		PermCompanyView,
 	},
 }
 

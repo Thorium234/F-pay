@@ -7,6 +7,7 @@ One Next.js App Router application provides both the browser UI and the Backend-
 - `/login` — one sign in form for everyone: company users, platform administrators and newly approved companies. Shows the company picker when the user belongs to more than one company.
 - `/register` — company self-registration. The company waits for platform administrator approval before sign in works.
 - `/platform` — platform administrator console: list companies, approve or reject pending registrations.
+- `/company` — company setup: manage locations (factories, collection centers, headquarters; add, edit, deactivate), enable sectors and configure crops for the company.
 - `/farmers` — farmer management: register farmers, check duplicate phones, search and filter the company farmer list, edit farmer details with an audit reason, deactivate farmers, and manage farmer bank accounts (add, edit with a required reason, verify, set primary; numbers are masked).
 - `/notifications` — SMS console: queue a test SMS from a template, follow notification status, retry failed SMS, and create/edit/activate/deactivate company templates.
 - `/` — sends signed-in users to `/farmers` or `/platform` (platform admin without a company); middleware redirects signed-out users to `/login`.
@@ -39,6 +40,16 @@ One Next.js App Router application provides both the browser UI and the Backend-
 | `PATCH /api/farmers/[id]/bank-accounts/[accountId]` | Update bank account details (requires a reason) |
 | `POST /api/farmers/[id]/bank-accounts/[accountId]/verify` | Mark a bank account verified |
 | `POST /api/farmers/[id]/bank-accounts/[accountId]/set-primary` | Set the primary bank account |
+| `GET /api/sectors` | List supported sectors with company enabled flag |
+| `GET /api/crops` | List supported crops with company enabled flag |
+| `GET /api/company/sectors` | List sectors enabled for this company |
+| `POST /api/company/sectors` | Enable a sector for this company |
+| `GET /api/company/crops` | List crops configured for this company |
+| `POST /api/company/crops` | Configure a crop for this company |
+| `GET /api/company/locations` | List company locations (`active_only=true` for active only) |
+| `POST /api/company/locations` | Create a company location |
+| `PATCH /api/company/locations/[id]` | Update a company location |
+| `POST /api/company/locations/[id]/deactivate` | Deactivate a company location |
 | `GET /api/platform/companies` | Platform admin: list companies |
 | `POST /api/platform/companies/[id]/approve` | Platform admin: approve a pending company |
 | `POST /api/platform/companies/[id]/reject` | Platform admin: reject a pending company |

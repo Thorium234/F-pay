@@ -1006,20 +1006,20 @@ The new architecture and functional requirements must be established before impl
 | Component | Intended technology / status |
 
 |---|---|
-| Core backend | Go — implemented: health checks, auth, company registration and platform approval, company context, audit, farmer management with bank accounts, SMS notifications |
-| Database | PostgreSQL — foundation, farmer, platform approval and bank account schema migrations implemented |
+| Core backend | Go — implemented: health checks, auth, company registration and platform approval, company context, audit, agricultural setup (sectors, crops, locations), farmer management with bank accounts, SMS notifications |
+| Database | PostgreSQL — foundation, agricultural setup, farmer, platform approval and bank account schema migrations implemented |
 | Backend for Frontend | Next.js single client mediator — implemented in `frontend/app/api/` |
 
-| Web frontend | Next.js — login, company registration, platform approval, farmer management with bank accounts and SMS notification console implemented |
+| Web frontend | Next.js — login, company registration, platform approval, company setup (locations, sectors, crops), farmer management with bank accounts and SMS notification console implemented |
 
 | USSD | Planned integration |
 | Bank disbursement | Planned integration |
 | SMS | Outbox, templates, worker and development log adapter implemented; real SMS gateway pending |
-| Multi-company tenancy | Core architectural requirement — enforced for auth, platform approval, farmer management, bank accounts and SMS notifications; other modules pending |
+| Multi-company tenancy | Core architectural requirement — enforced for auth, platform approval, agricultural setup, farmer management, bank accounts and SMS notifications; other modules pending |
 
 | SaaS subscriptions | Planned capability |
 
-See `docs/api/farmers.md`, `docs/api/platform.md` and `docs/api/notifications.md` for the implemented API and `backend/README.md` / `frontend/README.md` for run instructions.
+See `docs/api/farmers.md`, `docs/api/platform.md`, `docs/api/agriculture.md` and `docs/api/notifications.md` for the implemented API and `backend/README.md` / `frontend/README.md` for run instructions.
 
 A planned feature must not be represented as implemented until it has been developed and verified.
 

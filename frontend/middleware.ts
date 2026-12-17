@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 const CSRF_COOKIE = "fpay_csrf";
 const SESSION_COOKIES = ["fpay_access", "fpay_refresh"];
 const PUBLIC_PAGES = ["/login", "/register"];
-const PROTECTED_PREFIXES = ["/farmers", "/notifications", "/platform"];
+const PROTECTED_PREFIXES = ["/farmers", "/company", "/deliveries", "/notifications", "/platform"];
 
 function hasSession(request: NextRequest): boolean {
   return SESSION_COOKIES.some((name) => Boolean(request.cookies.get(name)?.value));

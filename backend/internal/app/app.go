@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/Thorium234/F-pay/backend/internal/access"
+	"github.com/Thorium234/F-pay/backend/internal/agriculture"
 	"github.com/Thorium234/F-pay/backend/internal/auth"
 	"github.com/Thorium234/F-pay/backend/internal/config"
 	"github.com/Thorium234/F-pay/backend/internal/database"
@@ -30,6 +31,7 @@ type App struct {
 	Auth          *auth.Service
 	Notifications *notifications.Service
 	Farmers       *farmers.Service
+	Agriculture   *agriculture.Service
 	Platform      *platform.Service
 }
 
@@ -80,6 +82,7 @@ func New(cfg config.Config, pool *database.Pool, logger *slog.Logger) (*App, err
 		return nil, err
 	}
 	farmersSvc := farmers.NewService(farmers.NewRepository(pool), pool.Begin, fieldCipher)
+	agricultureSvc := agriculture.NewService(agriculture.NewRepository(pool), pool.Begin)
 	platformSvc := platform.NewService(platform.NewRepository(pool), pool.Begin)
 
 	v1 := router.Group("/api/v1")
@@ -101,6 +104,13 @@ func New(cfg config.Config, pool *database.Pool, logger *slog.Logger) (*App, err
 		auth.RequirePermission(access.PermBankAccountsView),
 		auth.RequirePermission(access.PermBankAccountsManage),
 	)
+	agriculture.NewHandler(agricultureSvc).Register(
+		v1,
+		authMW,
+		auth.RequireCompany(),
+		auth.RequirePermission(access.PermCompanyView),
+		auth.RequirePermission(access.PermCompanyManage),
+	)
 	platform.NewHandler(platformSvc).Register(v1, authMW, auth.RequirePlatformAdmin())
 
 	return &App{
@@ -110,6 +120,7 @@ func New(cfg config.Config, pool *database.Pool, logger *slog.Logger) (*App, err
 		Auth:          authSvc,
 		Notifications: notifSvc,
 		Farmers:       farmersSvc,
+		Agriculture:   agricultureSvc,
 		Platform:      platformSvc,
 	}, nil
 }

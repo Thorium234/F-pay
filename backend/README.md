@@ -8,10 +8,11 @@ Authoritative backend for F-Pay. Implemented slices:
 - Role permissions for company users and platform administrators.
 - Farmer management: registration, company-farmer relationships, search, duplicate check, update with audit reason and deactivation.
 - Farmer bank accounts: add/update/verify/set primary; account numbers encrypted with AES-256-GCM and keyed HMAC fingerprints, masked in responses and audit values.
+- Agricultural setup: supported sectors and crops, company sector enablement, company crop configuration and company locations (factories, collection centers, headquarters).
 - SMS notification module: templates, outbox, background worker, retry, audit records.
 - PostgreSQL migrations applied automatically at startup.
 
-See [../docs/api/farmers.md](../docs/api/farmers.md), [../docs/api/platform.md](../docs/api/platform.md) and [../docs/api/notifications.md](../docs/api/notifications.md) for the implemented API.
+See [../docs/api/farmers.md](../docs/api/farmers.md), [../docs/api/platform.md](../docs/api/platform.md), [../docs/api/agriculture.md](../docs/api/agriculture.md) and [../docs/api/notifications.md](../docs/api/notifications.md) for the implemented API.
 
 ## Requirements
 
@@ -26,9 +27,10 @@ backend/
 ├── cmd/
 │   ├── api/          # HTTP server + SMS worker
 │   └── seed/         # Development seed: company, admin user, platform admin grant, default SMS templates
-├── migrations/       # Embedded SQL migrations (0001–0004)
+├── migrations/       # Embedded SQL migrations (0001–0005)
 ├── internal/
 │   ├── access/       # Roles and permissions
+│   ├── agriculture/  # Sectors, crops, company setup and locations
 │   ├── app/          # Wiring and router
 │   ├── audit/        # Append-only audit writer
 │   ├── auth/         # Login, company registration, tokens, company selection, middleware
@@ -77,7 +79,7 @@ go test ./...
 TEST_DATABASE_URL="postgres://fpay:password@127.0.0.1:5432/fpay_test?sslmode=disable" go test ./...
 ```
 
-Integration tests cover company registration and approval, farmer management, bank accounts (encryption, masking, verification, primary selection), the SMS outbox, retry/back-off, dedupe, template versioning, tenant isolation, auth token rotation/reuse detection, RBAC and HTTP status/error envelopes.
+Integration tests cover company registration and approval, agricultural setup, farmer management, bank accounts (encryption, masking, verification, primary selection), the SMS outbox, retry/back-off, dedupe, template versioning, tenant isolation, auth token rotation/reuse detection, RBAC and HTTP status/error envelopes.
 
 ## Sensitive fields
 

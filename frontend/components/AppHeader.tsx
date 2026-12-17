@@ -10,6 +10,7 @@ import type { MeResponse } from "@/types/api";
 
 const NAV_ITEMS = [
   { href: "/farmers", label: "Farmers" },
+  { href: "/company", label: "Company setup" },
   { href: "/notifications", label: "SMS notifications" },
 ];
 

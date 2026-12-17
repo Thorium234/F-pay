@@ -57,6 +57,61 @@ export interface PlatformCompany {
   updated_at: string;
 }
 
+export interface Sector {
+  id: string;
+  code: string;
+  name: string;
+  enabled: boolean;
+}
+
+export interface CropCatalogItem {
+  id: string;
+  sector_id: string;
+  sector_code: string;
+  sector_name: string;
+  code: string;
+  name: string;
+  default_unit: string;
+  enabled: boolean;
+}
+
+export interface CompanySector {
+  sector_id: string;
+  code: string;
+  name: string;
+  created_at: string;
+}
+
+export interface CompanyCrop {
+  id: string;
+  crop_id: string;
+  sector_id: string;
+  sector_code: string;
+  code: string;
+  name: string;
+  local_name: string | null;
+  display_name: string;
+  unit_of_measure: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type LocationType = "FACTORY" | "COLLECTION_CENTER" | "HEADQUARTERS" | "OTHER";
+
+export interface CompanyLocation {
+  id: string;
+  parent_id: string | null;
+  code: string;
+  name: string;
+  location_type: LocationType;
+  county: string | null;
+  address: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface BankAccount {
   id: string;
   company_farmer_id: string;
