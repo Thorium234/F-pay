@@ -18,6 +18,7 @@ export const dynamic = "force-dynamic";
 interface LoginData {
   user?: User;
   companies?: Company[];
+  is_platform_admin?: boolean;
   access_token?: string;
   refresh_token?: string;
   expires_in?: number;
@@ -72,14 +73,15 @@ export async function POST(request: NextRequest) {
   if (
     !data?.user ||
     !Array.isArray(data.companies) ||
+    typeof data.is_platform_admin !== "boolean" ||
     !data.access_token ||
     !data.refresh_token ||
     typeof data.expires_in !== "number"
   ) {
     return jsonError(502, "UPSTREAM_INVALID_RESPONSE", "The server returned an invalid response.");
   }
-  if (data.companies.length === 0) {
-    return jsonError(403, "NO_ACTIVE_COMPANY", "Your account has no active company. Contact your administrator.");
+  if (data.companies.length === 0 && !data.is_platform_admin) {
+    return jsonError(403, "NO_ACTIVE_COMPANY", "Your account has no active company. Contact your platform administrator.");
   }
 
   let tokens: GoTokens = {
@@ -126,6 +128,7 @@ export async function POST(request: NextRequest) {
     data: {
       user: data.user,
       companies: data.companies,
+      is_platform_admin: data.is_platform_admin,
       current_company: currentCompany,
     },
   });

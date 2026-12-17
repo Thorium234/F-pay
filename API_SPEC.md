@@ -71,23 +71,25 @@ It owns:
 - Audit logging.
 - USSD business operations.
 - SaaS subscription enforcement.
-The Next.js Backend-for-Frontend handles frontend-specific requirements.
+The Next.js Backend-for-Frontend is the single client-facing mediator for the web app, SMS client views/actions and the future React Native app. Go remains authoritative for all business rules and SMS delivery. See `docs/architecture/0001-bff-single-mediator.md`.
 
 It may handle:
 
-- Frontend session management.
+- Client session management (web cookies and CSRF; bearer-token channel for React Native later).
 - Secure forwarding of requests to Go.
-- Response shaping for frontend screens.
+- Response shaping for client screens.
 - CSRF protection where applicable.
-- Frontend-specific request validation.
+- Client-facing request validation.
 - Aggregating multiple Go API responses when appropriate.
+- Exposing SMS notification/template views and actions to clients.
 
 It must not:
 
 - Calculate farmer earnings independently.
 - Approve payment batches independently.
 - Store authoritative payment balances.
-- Bypass Go authorization.
+- Read the core database or bypass Go authorization.
+- Send SMS or hold SMS/payment provider credentials; Go owns SMS outbox, worker and provider adapter.
 - Communicate directly with bank APIs to initiate company disbursements.
 - Invent successful transaction statuses.
 

@@ -149,21 +149,20 @@ It must support:
 
 ### C. Next.js BFF
 
-The BFF is responsible for communication between the browser and Go backend.
+The BFF is the single client-facing mediator between F-Pay clients and the Go backend. Clients are the Next.js web app, SMS notification views and actions, and a future React Native app.
 
 It handles:
 
-- Browser authentication and session management.
-- Secure communication with Go APIs.
-- Response aggregation.
-- Frontend-specific request handling.
-- Input validation for browser-facing requests.
-- Secure session cookies.
-- CSRF protection where applicable.
+- Client authentication and session management (web cookies now; bearer-token channel for React Native later).
+- Secure communication with Go APIs on behalf of clients.
+- Response aggregation and shaping.
+- Frontend-specific request handling and input checks.
+- Secure session cookies and CSRF protection for the web.
+- Channel routing (web now, mobile channel when the app is built).
 
-The BFF must not implement its own payment calculations, financial rules or tenant authorization decisions.
+The BFF must not implement its own payment calculations, financial rules or tenant authorization decisions. It must not access the database, call payment or SMS providers, or hold provider credentials. SMS templates, outbox, worker, retry and the provider adapter remain in Go.
 
-Go remains authoritative.
+Go remains authoritative. See `docs/architecture/0001-bff-single-mediator.md`.
 
 ### D. Next.js Frontend
 

@@ -3,14 +3,18 @@ package auth
 import (
 	"context"
 	"errors"
+	"fmt"
+	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/Thorium234/F-pay/backend/internal/access"
+	"github.com/Thorium234/F-pay/backend/internal/audit"
 	"github.com/Thorium234/F-pay/backend/internal/config"
 	"github.com/Thorium234/F-pay/backend/internal/httpx"
 )
@@ -82,6 +86,16 @@ func (s *Service) Login(ctx context.Context, email, password string) (LoginResul
 	if err != nil {
 		return LoginResult{}, err
 	}
+	if len(memberships) == 0 && !user.IsPlatformAdmin {
+		pending, err := s.repo.HasPendingMembership(ctx, user.ID)
+		if err != nil {
+			return LoginResult{}, err
+		}
+		if pending {
+			return LoginResult{}, ErrCompanyPendingApproval
+		}
+		return LoginResult{}, ErrNoActiveCompany
+	}
 	accessToken, err := s.tokens.issue(user.ID, "")
 	if err != nil {
 		return LoginResult{}, err
@@ -98,11 +112,12 @@ func (s *Service) Login(ctx context.Context, email, password string) (LoginResul
 		companies = append(companies, CompanyDTO{ID: m.CompanyID, Name: m.CompanyName})
 	}
 	return LoginResult{
-		User:         UserDTO{ID: user.ID, FullName: user.FullName, Email: user.Email},
-		Companies:    companies,
-		AccessToken:  accessToken,
-		RefreshToken: refreshPlain,
-		ExpiresIn:    int(s.tokens.ttl.Seconds()),
+		User:            UserDTO{ID: user.ID, FullName: user.FullName, Email: user.Email},
+		Companies:       companies,
+		IsPlatformAdmin: user.IsPlatformAdmin,
+		AccessToken:     accessToken,
+		RefreshToken:    refreshPlain,
+		ExpiresIn:       int(s.tokens.ttl.Seconds()),
 	}, nil
 }
 
@@ -213,7 +228,7 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (Princip
 	if !user.IsActive {
 		return Principal{}, ErrUnauthorized
 	}
-	p := Principal{UserID: user.ID, FullName: user.FullName, Email: user.Email}
+	p := Principal{UserID: user.ID, FullName: user.FullName, Email: user.Email, IsPlatformAdmin: user.IsPlatformAdmin}
 	if claims.CompanyID != "" {
 		membership, err := s.repo.GetMembership(ctx, user.ID, claims.CompanyID)
 		if err != nil {
@@ -241,12 +256,134 @@ func (s *Service) Me(ctx context.Context, p Principal) (MeResult, error) {
 		companies = append(companies, CompanyDTO{ID: m.CompanyID, Name: m.CompanyName})
 	}
 	out := MeResult{
-		User:      UserDTO{ID: p.UserID, FullName: p.FullName, Email: p.Email},
-		Companies: companies,
+		User:            UserDTO{ID: p.UserID, FullName: p.FullName, Email: p.Email},
+		Companies:       companies,
+		IsPlatformAdmin: p.IsPlatformAdmin,
 	}
 	if p.CompanyID != "" {
 		out.CurrentCompany = &CompanyDTO{ID: p.CompanyID, Name: p.CompanyName}
 		out.Role = p.Role
 	}
 	return out, nil
+}
+
+// RegisterCompanyInput is a public company registration request.
+type RegisterCompanyInput struct {
+	CompanyName        string
+	RegistrationNumber string
+	County             string
+	ContactPerson      string
+	CompanyEmail       string
+	CompanyPhone       string
+	FullName           string
+	Email              string
+	Password           string
+	RequestID          string
+}
+
+var emailRe = regexp.MustCompile(`^[^\s@]+@[^\s@]+\.[^\s@]+$`)
+
+// RegisterCompany creates a PENDING company and its COMPANY_ADMIN user.
+// The company cannot be used until a platform administrator approves it.
+func (s *Service) RegisterCompany(ctx context.Context, in RegisterCompanyInput) (RegisterCompanyResult, error) {
+	details := map[string]string{}
+	companyName := strings.TrimSpace(in.CompanyName)
+	if companyName == "" {
+		details["company_name"] = "Company name is required."
+	} else if utf8.RuneCountInString(companyName) > 200 {
+		details["company_name"] = "Company name must be 200 characters or fewer."
+	}
+	fullName := strings.TrimSpace(in.FullName)
+	if fullName == "" {
+		details["full_name"] = "Full name is required."
+	} else if utf8.RuneCountInString(fullName) > 200 {
+		details["full_name"] = "Full name must be 200 characters or fewer."
+	}
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if email == "" {
+		details["email"] = "Email is required."
+	} else if len(email) > 255 || !emailRe.MatchString(email) {
+		details["email"] = "Enter a valid email address."
+	}
+	if in.Password == "" {
+		details["password"] = "Password is required."
+	} else if len(in.Password) < 8 || len([]byte(in.Password)) > 72 {
+		details["password"] = "Password must be between 8 and 72 characters."
+	}
+	optional := func(field, value string, max int) *string {
+		v := strings.TrimSpace(value)
+		if v == "" {
+			return nil
+		}
+		if utf8.RuneCountInString(v) > max {
+			details[field] = fmt.Sprintf("Must be %d characters or fewer.", max)
+			return nil
+		}
+		return &v
+	}
+	registrationNumber := optional("registration_number", in.RegistrationNumber, 100)
+	county := optional("county", in.County, 100)
+	contactPerson := optional("contact_person", in.ContactPerson, 200)
+	companyEmail := optional("company_email", in.CompanyEmail, 255)
+	if companyEmail != nil && !emailRe.MatchString(strings.ToLower(*companyEmail)) {
+		details["company_email"] = "Enter a valid email address."
+	}
+	companyPhone := optional("company_phone", in.CompanyPhone, 30)
+	if len(details) > 0 {
+		return RegisterCompanyResult{}, httpx.Validation(details)
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return RegisterCompanyResult{}, fmt.Errorf("hash password: %w", err)
+	}
+	tx, err := s.begin(ctx)
+	if err != nil {
+		return RegisterCompanyResult{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	companyID, err := s.repo.InsertCompany(ctx, tx, NewCompany{
+		Name:               companyName,
+		RegistrationNumber: registrationNumber,
+		Email:              companyEmail,
+		Phone:              companyPhone,
+		County:             county,
+		ContactPerson:      contactPerson,
+	})
+	if err != nil {
+		return RegisterCompanyResult{}, err
+	}
+	userID, err := s.repo.InsertUser(ctx, tx, fullName, email, "", string(hash))
+	if err != nil {
+		return RegisterCompanyResult{}, err
+	}
+	if err := s.repo.InsertMembership(ctx, tx, companyID, userID, access.RoleCompanyAdmin); err != nil {
+		return RegisterCompanyResult{}, err
+	}
+	if err := audit.Record(ctx, tx, audit.Entry{
+		CompanyID:  &companyID,
+		ActorID:    &userID,
+		Action:     "COMPANY_REGISTERED",
+		EntityType: "companies",
+		EntityID:   &companyID,
+		Next: map[string]any{
+			"company_name": companyName,
+			"status":       "PENDING",
+			"admin_email":  email,
+			"county":       county,
+		},
+		RequestID: in.RequestID,
+	}); err != nil {
+		return RegisterCompanyResult{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return RegisterCompanyResult{}, err
+	}
+	return RegisterCompanyResult{
+		CompanyID:   companyID,
+		CompanyName: companyName,
+		Status:      "PENDING",
+		AdminEmail:  email,
+	}, nil
 }

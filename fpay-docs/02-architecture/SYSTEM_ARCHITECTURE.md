@@ -5,17 +5,21 @@ Start with a **modular monolith** in Go, PostgreSQL as the system of record, and
 
 ## 2. Logical components
 1. **Next.js frontend:** company console, farmer portal and administrative screens.
-2. **Next.js BFF:** browser-facing session handling, response shaping and aggregation. It must not become a second business-logic implementation.
-3. **Go API:** authoritative business rules, authorization, calculations, workflows and provider orchestration.
+2. **Next.js BFF:** single client-facing mediator for the web app, SMS client views/actions and a future React Native app. It handles sessions, CSRF, response shaping and aggregation. It must not become a second business-logic implementation or call providers directly.
+3. **Go API:** authoritative business rules, authorization, calculations, workflows, SMS outbox/worker and provider orchestration.
 4. **PostgreSQL:** durable transactional data, tenant-scoped records and audit evidence.
 5. **Integration adapters:** provider-specific API clients behind a common interface.
 6. **USSD/SMS gateway adapters:** inbound session requests and outbound notifications.
 7. **Background worker:** retries only where safe, callback processing, scheduled jobs and reconciliation imports. It may initially run in the same Go deployment as a separate process mode.
 
 ## 3. Request flow
-Browser -> Next.js BFF -> Go API -> PostgreSQL.
-External provider -> authenticated callback endpoint -> Go API -> callback inbox -> idempotent processing -> payment status update.
+Web browser -> Next.js BFF -> Go API -> PostgreSQL.
+SMS client screens -> Next.js BFF -> Go API (SMS delivery runs in Go: outbox -> worker -> provider adapter).
+Future React Native app -> BFF mobile channel -> Go API -> PostgreSQL.
+External payment provider -> authenticated callback endpoint -> Go API -> callback inbox -> idempotent processing -> payment status update.
 USSD aggregator -> USSD callback endpoint -> session handler -> Go application services.
+
+See `docs/architecture/0001-bff-single-mediator.md`.
 
 ## 4. Trust boundaries
 - Browser input is untrusted.

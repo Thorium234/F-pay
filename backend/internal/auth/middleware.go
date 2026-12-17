@@ -59,6 +59,22 @@ func RequirePermission(permission string) gin.HandlerFunc {
 	}
 }
 
+// RequirePlatformAdmin rejects callers that are not platform administrators.
+func RequirePlatformAdmin() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		p, ok := PrincipalFrom(c)
+		if !ok {
+			httpx.FailError(c, ErrUnauthorized)
+			return
+		}
+		if !p.IsPlatformAdmin {
+			httpx.FailError(c, ErrForbidden)
+			return
+		}
+		c.Next()
+	}
+}
+
 // PrincipalFrom returns the authenticated principal stored in the Gin context.
 func PrincipalFrom(c *gin.Context) (Principal, bool) {
 	v, ok := c.Get(principalKey)

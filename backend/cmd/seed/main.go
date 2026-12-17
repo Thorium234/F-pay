@@ -124,6 +124,15 @@ func run() error {
 		return fmt.Errorf("create membership: %w", err)
 	}
 
+	isPlatformAdmin := !strings.EqualFold(envOr("SEED_PLATFORM_ADMIN", "true"), "false")
+	if isPlatformAdmin {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO platform_admins (user_id) VALUES ($1)
+			ON CONFLICT (user_id) DO NOTHING`, userID); err != nil {
+			return fmt.Errorf("grant platform admin: %w", err)
+		}
+	}
+
 	createdTemplates := 0
 	for _, t := range defaultTemplates {
 		tag, err := tx.Exec(ctx, `
@@ -140,8 +149,8 @@ func run() error {
 		return err
 	}
 
-	fmt.Printf("company_id=%s\nuser_id=%s\nadmin_email=%s\nadmin_created=%t\ntemplates_created=%d\n",
-		companyID, userID, adminEmail, userCreated, createdTemplates)
+	fmt.Printf("company_id=%s\nuser_id=%s\nadmin_email=%s\nadmin_created=%t\nplatform_admin=%t\ntemplates_created=%d\n",
+		companyID, userID, adminEmail, userCreated, isPlatformAdmin, createdTemplates)
 	if !userCreated {
 		fmt.Println("note: existing admin user kept unchanged (password not reset)")
 	}

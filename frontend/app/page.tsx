@@ -1,12 +1,7 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import HomeRedirect from "@/components/HomeRedirect";
 
 export const dynamic = "force-dynamic";
 
-export default async function HomePage() {
-  const store = await cookies();
-  if (store.get("fpay_access")?.value || store.get("fpay_refresh")?.value) {
-    redirect("/notifications");
-  }
-  redirect("/login");
+export default function HomePage() {
+  return <HomeRedirect />;
 }

@@ -26,6 +26,7 @@ func NewHandler(svc *Service, cfg config.Config) *Handler {
 // routes use the auth middleware.
 func (h *Handler) Register(public, protected *gin.RouterGroup, authMiddleware gin.HandlerFunc) {
 	public.POST("/auth/login", h.login)
+	public.POST("/auth/register-company", h.registerCompany)
 	public.POST("/auth/refresh", h.refresh)
 	public.POST("/auth/logout", h.logout)
 	protected.POST("/auth/select-company", authMiddleware, h.selectCompany)
@@ -54,6 +55,47 @@ func (h *Handler) login(c *gin.Context) {
 		return
 	}
 	httpx.OK(c, http.StatusOK, "Login successful.", result)
+}
+
+type registerCompanyRequest struct {
+	CompanyName        string `json:"company_name"`
+	RegistrationNumber string `json:"registration_number"`
+	County             string `json:"county"`
+	ContactPerson      string `json:"contact_person"`
+	CompanyEmail       string `json:"company_email"`
+	CompanyPhone       string `json:"company_phone"`
+	FullName           string `json:"full_name"`
+	Email              string `json:"email"`
+	Password           string `json:"password"`
+}
+
+func (h *Handler) registerCompany(c *gin.Context) {
+	if !h.limiter.Allow("register:" + c.ClientIP()) {
+		httpx.Fail(c, http.StatusTooManyRequests, "RATE_LIMITED", "Too many registration attempts. Try again shortly.", nil)
+		return
+	}
+	var req registerCompanyRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		httpx.FailError(c, httpx.Validation(map[string]string{"body": "Request body must be valid JSON."}))
+		return
+	}
+	result, err := h.svc.RegisterCompany(c.Request.Context(), RegisterCompanyInput{
+		CompanyName:        req.CompanyName,
+		RegistrationNumber: req.RegistrationNumber,
+		County:             req.County,
+		ContactPerson:      req.ContactPerson,
+		CompanyEmail:       req.CompanyEmail,
+		CompanyPhone:       req.CompanyPhone,
+		FullName:           req.FullName,
+		Email:              req.Email,
+		Password:           req.Password,
+		RequestID:          httpx.RequestID(c),
+	})
+	if err != nil {
+		httpx.FailError(c, err)
+		return
+	}
+	httpx.OK(c, http.StatusCreated, "Company registered. It is waiting for approval.", result)
 }
 
 type selectCompanyRequest struct {

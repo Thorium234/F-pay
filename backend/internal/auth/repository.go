@@ -30,9 +30,10 @@ func NewRepository(db DBTX) *Repository { return &Repository{db: db} }
 func (r *Repository) FindUserByEmail(ctx context.Context, email string) (User, error) {
 	var u User
 	err := r.db.QueryRow(ctx, `
-		SELECT id, full_name, email, phone, password_hash, is_active
-		FROM users WHERE lower(email) = lower($1)`, email).
-		Scan(&u.ID, &u.FullName, &u.Email, &u.Phone, &u.PasswordHash, &u.IsActive)
+		SELECT u.id, u.full_name, u.email, u.phone, u.password_hash, u.is_active,
+		       EXISTS (SELECT 1 FROM platform_admins pa WHERE pa.user_id = u.id)
+		FROM users u WHERE lower(u.email) = lower($1)`, email).
+		Scan(&u.ID, &u.FullName, &u.Email, &u.Phone, &u.PasswordHash, &u.IsActive, &u.IsPlatformAdmin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrInvalidCredentials
 	}
@@ -88,9 +89,10 @@ func (r *Repository) GetMembership(ctx context.Context, userID, companyID string
 func (r *Repository) GetUserAuthz(ctx context.Context, userID string) (User, error) {
 	var u User
 	err := r.db.QueryRow(ctx, `
-		SELECT id, full_name, email, phone, password_hash, is_active
-		FROM users WHERE id = $1`, userID).
-		Scan(&u.ID, &u.FullName, &u.Email, &u.Phone, &u.PasswordHash, &u.IsActive)
+		SELECT u.id, u.full_name, u.email, u.phone, u.password_hash, u.is_active,
+		       EXISTS (SELECT 1 FROM platform_admins pa WHERE pa.user_id = u.id)
+		FROM users u WHERE u.id = $1`, userID).
+		Scan(&u.ID, &u.FullName, &u.Email, &u.Phone, &u.PasswordHash, &u.IsActive, &u.IsPlatformAdmin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return User{}, ErrUnauthorized
 	}
@@ -98,6 +100,75 @@ func (r *Repository) GetUserAuthz(ctx context.Context, userID string) (User, err
 		return User{}, fmt.Errorf("get user: %w", err)
 	}
 	return u, nil
+}
+
+// HasPendingMembership reports whether the user belongs to a company waiting for approval.
+func (r *Repository) HasPendingMembership(ctx context.Context, userID string) (bool, error) {
+	var exists bool
+	if err := r.db.QueryRow(ctx, `
+		SELECT EXISTS (
+			SELECT 1 FROM company_users cu
+			JOIN companies c ON c.id = cu.company_id
+			WHERE cu.user_id = $1 AND cu.is_active = TRUE AND c.status = 'PENDING'
+		)`, userID).Scan(&exists); err != nil {
+		return false, fmt.Errorf("check pending membership: %w", err)
+	}
+	return exists, nil
+}
+
+// NewCompany holds the fields stored when a company registers.
+type NewCompany struct {
+	Name               string
+	RegistrationNumber *string
+	Email              *string
+	Phone              *string
+	County             *string
+	ContactPerson      *string
+}
+
+// InsertCompany creates a PENDING company and returns its ID.
+func (r *Repository) InsertCompany(ctx context.Context, tx DBTX, c NewCompany) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `
+		INSERT INTO companies (name, registration_number, email, phone, county, contact_person, status)
+		VALUES ($1, $2, $3, $4, $5, $6, 'PENDING')
+		RETURNING id`,
+		c.Name, c.RegistrationNumber, c.Email, c.Phone, c.County, c.ContactPerson).Scan(&id)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return "", ErrRegistrationNumberExists
+		}
+		return "", fmt.Errorf("insert company: %w", err)
+	}
+	return id, nil
+}
+
+// InsertUser creates a user account and returns its ID.
+func (r *Repository) InsertUser(ctx context.Context, tx DBTX, fullName, email, phone, passwordHash string) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `
+		INSERT INTO users (full_name, email, phone, password_hash, is_active)
+		VALUES ($1, $2, NULLIF($3, ''), $4, TRUE)
+		RETURNING id`, fullName, email, phone, passwordHash).Scan(&id)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return "", ErrEmailExists
+		}
+		return "", fmt.Errorf("insert user: %w", err)
+	}
+	return id, nil
+}
+
+// InsertMembership adds an active company membership for a user.
+func (r *Repository) InsertMembership(ctx context.Context, tx DBTX, companyID, userID, role string) error {
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO company_users (company_id, user_id, role, is_active)
+		VALUES ($1, $2, $3, TRUE)`, companyID, userID, role); err != nil {
+		return fmt.Errorf("insert membership: %w", err)
+	}
+	return nil
 }
 
 // CreateRefreshToken stores a hashed refresh token and returns its ID.

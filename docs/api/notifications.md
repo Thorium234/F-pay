@@ -16,7 +16,7 @@ Everything below matches the code in `backend/internal/auth`, `backend/internal/
 | Health / readiness | `http://localhost:8080/health`, `http://localhost:8080/ready` |
 | Next.js + BFF | `http://localhost:3000`, BFF under `http://localhost:3000/api` |
 
-The browser never calls the Go API directly. It calls the BFF, which forwards requests to Go.
+The browser never calls the Go API directly. It calls the BFF, which forwards requests to Go. The BFF is the single client-facing mediator for web, SMS client views/actions and the future React Native app; the Go API remains authoritative and owns the SMS outbox, worker and provider adapter. See `docs/architecture/0001-bff-single-mediator.md`.
 
 ---
 

@@ -13,10 +13,13 @@ import (
 	"github.com/Thorium234/F-pay/backend/internal/auth"
 	"github.com/Thorium234/F-pay/backend/internal/config"
 	"github.com/Thorium234/F-pay/backend/internal/database"
+	"github.com/Thorium234/F-pay/backend/internal/farmers"
 	"github.com/Thorium234/F-pay/backend/internal/httpx"
 	"github.com/Thorium234/F-pay/backend/internal/middleware"
 	"github.com/Thorium234/F-pay/backend/internal/notifications"
 	"github.com/Thorium234/F-pay/backend/internal/notifications/sms"
+	"github.com/Thorium234/F-pay/backend/internal/platform"
+	"github.com/Thorium234/F-pay/backend/internal/secure"
 )
 
 // App holds the wired application services and HTTP handler.
@@ -26,6 +29,8 @@ type App struct {
 	Router        *gin.Engine
 	Auth          *auth.Service
 	Notifications *notifications.Service
+	Farmers       *farmers.Service
+	Platform      *platform.Service
 }
 
 // New wires repositories, services and routes.
@@ -66,6 +71,17 @@ func New(cfg config.Config, pool *database.Pool, logger *slog.Logger) (*App, err
 		BatchSize:   cfg.SMSWorkerBatchSize,
 	}, pool.Begin)
 
+	masterKey, err := secure.MasterKey(cfg.FieldEncryptionKey, cfg.JWTSecret, cfg.IsProduction())
+	if err != nil {
+		return nil, err
+	}
+	fieldCipher, err := secure.NewFieldCipher(masterKey)
+	if err != nil {
+		return nil, err
+	}
+	farmersSvc := farmers.NewService(farmers.NewRepository(pool), pool.Begin, fieldCipher)
+	platformSvc := platform.NewService(platform.NewRepository(pool), pool.Begin)
+
 	v1 := router.Group("/api/v1")
 	authMW := authSvc.AuthenticateMiddleware()
 	auth.NewHandler(authSvc, cfg).Register(v1, v1, authMW)
@@ -76,6 +92,16 @@ func New(cfg config.Config, pool *database.Pool, logger *slog.Logger) (*App, err
 		auth.RequirePermission(access.PermNotificationsView),
 		auth.RequirePermission(access.PermNotificationsManage),
 	)
+	farmers.NewHandler(farmersSvc).Register(
+		v1,
+		authMW,
+		auth.RequireCompany(),
+		auth.RequirePermission(access.PermFarmersView),
+		auth.RequirePermission(access.PermFarmersManage),
+		auth.RequirePermission(access.PermBankAccountsView),
+		auth.RequirePermission(access.PermBankAccountsManage),
+	)
+	platform.NewHandler(platformSvc).Register(v1, authMW, auth.RequirePlatformAdmin())
 
 	return &App{
 		Config:        cfg,
@@ -83,5 +109,7 @@ func New(cfg config.Config, pool *database.Pool, logger *slog.Logger) (*App, err
 		Router:        router,
 		Auth:          authSvc,
 		Notifications: notifSvc,
+		Farmers:       farmersSvc,
+		Platform:      platformSvc,
 	}, nil
 }

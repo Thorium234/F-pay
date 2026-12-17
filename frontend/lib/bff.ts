@@ -1,3 +1,7 @@
+// Shared helpers for the Next.js BFF. The BFF is the single client-facing
+// mediator for the web app, SMS client views/actions and the future React
+// Native app; the Go API stays authoritative for all business rules. See
+// docs/architecture/0001-bff-single-mediator.md.
 import { NextResponse, type NextRequest } from "next/server";
 
 export const ACCESS_COOKIE = "fpay_access";

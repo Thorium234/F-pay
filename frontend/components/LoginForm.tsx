@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { apiFetch, errorLines } from "@/lib/client";
@@ -16,8 +17,8 @@ export default function LoginForm() {
   const [companies, setCompanies] = useState<Company[] | null>(null);
   const [userName, setUserName] = useState("");
 
-  function goToConsole() {
-    router.replace("/notifications");
+  function goToConsole(destination: "/farmers" | "/platform" = "/farmers") {
+    router.replace(destination);
     router.refresh();
   }
 
@@ -46,7 +47,11 @@ export default function LoginForm() {
       return;
     }
     if (res.data.current_company) {
-      goToConsole();
+      goToConsole("/farmers");
+      return;
+    }
+    if (res.data.is_platform_admin && res.data.companies.length === 0) {
+      goToConsole("/platform");
       return;
     }
     setUserName(res.data.user.full_name);
@@ -166,6 +171,10 @@ export default function LoginForm() {
               {loading ? "Signing in…" : "Sign in"}
             </button>
           </form>
+          <p className="login-footnote">
+            New company? <Link href="/register">Register your company</Link>. It can sign in after the platform
+            administrator approves it.
+          </p>
           <p className="login-footnote">Contact your company administrator if you need access.</p>
         </>
       )}

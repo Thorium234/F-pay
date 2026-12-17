@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function LoginPage() {
   const store = await cookies();
   if (store.get("fpay_access")?.value || store.get("fpay_refresh")?.value) {
-    redirect("/notifications");
+    redirect("/");
   }
   return (
     <main className="login-page">

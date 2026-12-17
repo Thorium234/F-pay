@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/Thorium234/F-pay/backend/internal/secure"
 )
 
 // Config holds validated runtime configuration.
@@ -16,6 +18,7 @@ type Config struct {
 	HTTPAddr             string
 	DatabaseURL          string
 	JWTSecret            string
+	FieldEncryptionKey   string
 	JWTIssuer            string
 	JWTAudience          string
 	AccessTokenTTL       time.Duration
@@ -34,6 +37,7 @@ func Load() (Config, error) {
 		HTTPAddr:             envOr("HTTP_ADDR", ":8080"),
 		DatabaseURL:          strings.TrimSpace(os.Getenv("DATABASE_URL")),
 		JWTSecret:            os.Getenv("JWT_SECRET"),
+		FieldEncryptionKey:   strings.TrimSpace(os.Getenv("FIELD_ENCRYPTION_KEY")),
 		JWTIssuer:            envOr("JWT_ISSUER", "fpay-api"),
 		JWTAudience:          envOr("JWT_AUDIENCE", "fpay"),
 		SMSProvider:          envOr("SMS_PROVIDER", "log"),
@@ -51,6 +55,13 @@ func Load() (Config, error) {
 	}
 	if len(cfg.JWTSecret) < 32 {
 		errs = append(errs, "JWT_SECRET is required and must be at least 32 characters")
+	}
+	if cfg.FieldEncryptionKey != "" {
+		if _, err := secure.LoadMasterKey(cfg.FieldEncryptionKey); err != nil {
+			errs = append(errs, "FIELD_ENCRYPTION_KEY must be base64-encoded 32 bytes")
+		}
+	} else if cfg.IsProduction() {
+		errs = append(errs, "FIELD_ENCRYPTION_KEY is required in production")
 	}
 	if cfg.AccessTokenTTL <= 0 {
 		errs = append(errs, "ACCESS_TOKEN_TTL_SECONDS must be positive")

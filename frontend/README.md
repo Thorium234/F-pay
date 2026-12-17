@@ -1,12 +1,15 @@
 # F-Pay Next.js App (Frontend + BFF)
 
-One Next.js App Router application provides both the browser UI and the Backend-for-Frontend (BFF), as suggested in `API_SPEC.md` §30. This is the simplest maintainable layout for the pilot: the browser only talks to same-origin `/api/*` routes, and those routes call the Go API server-side.
+One Next.js App Router application provides both the browser UI and the Backend-for-Frontend (BFF). The BFF is the single client-facing mediator for the Next.js web app, SMS notification views/actions and a future React Native app; Go keeps all business rules. The browser only talks to same-origin `/api/*` routes, and those routes call the Go API server-side. See [docs/architecture/0001-bff-single-mediator.md](../docs/architecture/0001-bff-single-mediator.md).
 
 ## Screens
 
-- `/login` — email + password sign in; company picker when the user belongs to more than one company.
+- `/login` — one sign in form for everyone: company users, platform administrators and newly approved companies. Shows the company picker when the user belongs to more than one company.
+- `/register` — company self-registration. The company waits for platform administrator approval before sign in works.
+- `/platform` — platform administrator console: list companies, approve or reject pending registrations.
+- `/farmers` — farmer management: register farmers, check duplicate phones, search and filter the company farmer list, edit farmer details with an audit reason, deactivate farmers, and manage farmer bank accounts (add, verify, set primary; numbers are masked).
 - `/notifications` — SMS console: queue a test SMS from a template, follow notification status, retry failed SMS, and create/edit/activate/deactivate company templates.
-- `/` — redirects to `/notifications` or `/login`.
+- `/` — sends signed-in users to `/farmers` or `/platform` (platform admin without a company); middleware redirects signed-out users to `/login`.
 
 ## BFF routes (`app/api/`)
 
@@ -14,6 +17,7 @@ One Next.js App Router application provides both the browser UI and the Backend-
 |---|---|
 | `GET /api/auth/csrf` | Ensure the CSRF cookie exists |
 | `POST /api/auth/login` | Sign in; with one company the BFF selects it immediately |
+| `POST /api/auth/register-company` | Public company registration (no session) |
 | `POST /api/auth/select-company` | Switch company context |
 | `POST /api/auth/logout` | Revoke refresh token and clear cookies |
 | `GET /api/auth/me` | Current user and company |
@@ -24,11 +28,27 @@ One Next.js App Router application provides both the browser UI and the Backend-
 | `GET /api/notification-templates` | List templates (`page`, `limit`) |
 | `POST /api/notification-templates` | Create a template |
 | `PATCH /api/notification-templates/[id]` | Update template message or active state |
+| `GET /api/farmers` | List and search farmers (`q`, `status`, `page`, `limit`) |
+| `POST /api/farmers` | Register a farmer |
+| `GET /api/farmers/[id]` | Get one farmer |
+| `PATCH /api/farmers/[id]` | Update farmer details (requires a reason) |
+| `POST /api/farmers/[id]/deactivate` | Deactivate a farmer |
+| `POST /api/farmers/check-duplicate` | Check primary phone for duplicates in this company |
+| `GET /api/farmers/[id]/bank-accounts` | List masked bank accounts for a farmer |
+| `POST /api/farmers/[id]/bank-accounts` | Add a bank account |
+| `PATCH /api/farmers/[id]/bank-accounts/[accountId]` | Update bank account details (requires a reason) |
+| `POST /api/farmers/[id]/bank-accounts/[accountId]/verify` | Mark a bank account verified |
+| `POST /api/farmers/[id]/bank-accounts/[accountId]/set-primary` | Set the primary bank account |
+| `GET /api/platform/companies` | Platform admin: list companies |
+| `POST /api/platform/companies/[id]/approve` | Platform admin: approve a pending company |
+| `POST /api/platform/companies/[id]/reject` | Platform admin: reject a pending company |
 
 ## Auth and security notes
 
 - Access and refresh tokens stay in HttpOnly cookies (`fpay_access`, `fpay_refresh`). Browser code never receives tokens.
 - The BFF adds the `Authorization` header to Go requests, refreshes an expired access token once, and retries. If refresh fails, cookies are cleared and the session ends.
+- `middleware.ts` redirects signed-in users away from `/login` and `/register` to `/`, and sends signed-out users to `/login` for console pages. This is only a cookie redirect; Go still verifies tokens, roles and company membership on every request.
+- Future React Native support uses the same BFF with bearer tokens on `/api/mobile/*` (not built yet). The BFF never accesses the database, sends SMS or calls payment/SMS providers.
 - State-changing requests require the `X-CSRF-Token` header to match the `fpay_csrf` cookie. An origin check is also applied when `Origin` is present; same-origin requests pass through `Sec-Fetch-Site`, which also works behind a reverse proxy.
 - No payment, authorization or notification business rules live in the BFF. It forwards requests and shapes errors only.
 - Go API errors pass through with their stable error codes. Network failures and malformed upstream responses become `502`/`504` envelopes without internal details.

@@ -17,22 +17,52 @@ const (
 	PermNotificationsManage = "notifications.manage"
 )
 
+// Permissions used by the farmer management module.
+const (
+	PermFarmersView   = "farmers.view"
+	PermFarmersManage = "farmers.manage"
+)
+
+// Permissions used by farmer bank accounts.
+const (
+	PermBankAccountsView   = "bank_accounts.view"
+	PermBankAccountsManage = "bank_accounts.manage"
+)
+
 var rolePermissions = map[string][]string{
 	RoleCompanyAdmin: {
 		PermNotificationsView,
 		PermNotificationsManage,
+		PermFarmersView,
+		PermFarmersManage,
+		PermBankAccountsView,
+		PermBankAccountsManage,
 	},
 	RoleFinanceManager: {
 		PermNotificationsView,
 		PermNotificationsManage,
+		PermFarmersView,
+		PermBankAccountsView,
+		PermBankAccountsManage,
 	},
 	RoleFinanceApprover: {
 		PermNotificationsView,
+		PermFarmersView,
+		PermBankAccountsView,
 	},
-	RoleFarmerRegistrationOffice: {},
-	RoleDeliveryOfficer:          {},
+	RoleFarmerRegistrationOffice: {
+		PermFarmersView,
+		PermFarmersManage,
+		PermBankAccountsView,
+		PermBankAccountsManage,
+	},
+	RoleDeliveryOfficer: {
+		PermFarmersView,
+	},
 	RoleAuditor: {
 		PermNotificationsView,
+		PermFarmersView,
+		PermBankAccountsView,
 	},
 }
 

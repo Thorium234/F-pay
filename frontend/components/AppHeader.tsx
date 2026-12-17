@@ -2,12 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 import { apiFetch } from "@/lib/client";
 import { formatRole } from "@/lib/format";
 import type { MeResponse } from "@/types/api";
 
+const NAV_ITEMS = [
+  { href: "/farmers", label: "Farmers" },
+  { href: "/notifications", label: "SMS notifications" },
+];
+
 export default function AppHeader() {
+  const pathname = usePathname();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -32,11 +39,14 @@ export default function AppHeader() {
   const meta = me?.current_company
     ? `${me.current_company.name}${me.role ? ` · ${formatRole(me.role)}` : ""}`
     : me?.user.email ?? "";
+  const navItems = me?.is_platform_admin
+    ? [...NAV_ITEMS, { href: "/platform", label: "Platform" }]
+    : NAV_ITEMS;
 
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link href="/notifications" className="brand">
+        <Link href="/farmers" className="brand">
           <span className="brand-mark" aria-hidden="true">
             F
           </span>
@@ -46,9 +56,18 @@ export default function AppHeader() {
           </span>
         </Link>
         <nav className="nav-links" aria-label="Main">
-          <Link href="/notifications" className="nav-link nav-link-active">
-            SMS notifications
-          </Link>
+          {navItems.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`nav-link${active ? " nav-link-active" : ""}`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
         </nav>
         <div className="user-area">
           {me ? (

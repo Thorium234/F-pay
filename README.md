@@ -94,7 +94,7 @@ F-Pay uses a decoupled architecture with Go as the core backend, PostgreSQL as t
 |---|---|---|
 | Core Backend | Go (Golang) | Business logic, APIs, payment orchestration and authorization |
 | Database | PostgreSQL | Persistent application and financial records |
-| Backend for Frontend | Next.js server-side BFF | Web-specific API composition and session management |
+| Backend for Frontend | Next.js server-side BFF | Single client mediator for web, SMS client APIs and future React Native; session management, CSRF and response shaping (Go stays authoritative) |
 | Web Frontend | Next.js + TypeScript | Company dashboards and farmer portal |
 | USSD | USSD gateway integration | Feature-phone access for farmers |
 | Notifications | SMS gateway | Payment and account notifications |
@@ -165,18 +165,17 @@ All critical business rules must reside in the Go backend.
 
 **Next.js Backend for Frontend (BFF)**
 
-The BFF provides a web-specific interface between the Next.js application and the Go backend.
+The BFF is the single client-facing mediator for F-Pay clients: the Next.js web app, SMS notification views and actions, and the future React Native app. Go remains the authoritative core.
 
 Its responsibilities include:
 
-- Managing secure web sessions.
-- Handling browser-facing authentication flows.
-- Aggregating backend responses where necessary.
-- Transforming responses into frontend-specific formats.
-- Managing server-side requests to the Go API.
-- Preventing sensitive backend credentials from reaching the browser.
+- Managing secure web sessions and CSRF checks.
+- Handling browser-facing authentication flows, including company registration and sign in.
+- Aggregating and shaping Go responses for client screens.
+- Managing server-side requests to the Go API for every client channel.
+- Preventing sensitive backend credentials from reaching clients.
 
-The BFF must not duplicate financial calculations or become an alternative source of business rules.
+The BFF must not duplicate financial calculations, read the database, call payment or SMS providers, or become an alternative source of business rules. SMS delivery stays in Go with the outbox, worker and provider adapter. The full decision is in [docs/architecture/0001-bff-single-mediator.md](docs/architecture/0001-bff-single-mediator.md).
 
 **USSD Integration**
 
@@ -1007,20 +1006,20 @@ The new architecture and functional requirements must be established before impl
 | Component | Intended technology / status |
 
 |---|---|
-| Core backend | Go — foundation implemented: health checks, auth, company context, audit, SMS notifications |
-| Database | PostgreSQL — foundation schema and migrations implemented |
-| Backend for Frontend | Next.js server-side BFF — implemented in `frontend/app/api/` |
+| Core backend | Go — implemented: health checks, auth, company registration and platform approval, company context, audit, farmer management with bank accounts, SMS notifications |
+| Database | PostgreSQL — foundation, farmer, platform approval and bank account schema migrations implemented |
+| Backend for Frontend | Next.js single client mediator — implemented in `frontend/app/api/` |
 
-| Web frontend | Next.js — login and SMS notification console implemented |
+| Web frontend | Next.js — login, company registration, platform approval, farmer management with bank accounts and SMS notification console implemented |
 
 | USSD | Planned integration |
 | Bank disbursement | Planned integration |
 | SMS | Outbox, templates, worker and development log adapter implemented; real SMS gateway pending |
-| Multi-company tenancy | Core architectural requirement — enforced for auth and SMS notifications; other modules pending |
+| Multi-company tenancy | Core architectural requirement — enforced for auth, platform approval, farmer management, bank accounts and SMS notifications; other modules pending |
 
 | SaaS subscriptions | Planned capability |
 
-See `docs/api/notifications.md` for the implemented API and `backend/README.md` / `frontend/README.md` for run instructions.
+See `docs/api/farmers.md`, `docs/api/platform.md` and `docs/api/notifications.md` for the implemented API and `backend/README.md` / `frontend/README.md` for run instructions.
 
 A planned feature must not be represented as implemented until it has been developed and verified.
 

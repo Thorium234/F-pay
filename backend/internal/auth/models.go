@@ -4,12 +4,13 @@ import "time"
 
 // User is an authenticated platform user.
 type User struct {
-	ID           string
-	FullName     string
-	Email        string
-	Phone        *string
-	PasswordHash string
-	IsActive     bool
+	ID              string
+	FullName        string
+	Email           string
+	Phone           *string
+	PasswordHash    string
+	IsActive        bool
+	IsPlatformAdmin bool
 }
 
 // Membership links a user to a company with a role.
@@ -32,13 +33,14 @@ type RefreshRecord struct {
 
 // Principal is the authenticated caller resolved from an access token.
 type Principal struct {
-	UserID      string
-	FullName    string
-	Email       string
-	CompanyID   string
-	CompanyName string
-	Role        string
-	Permissions []string
+	UserID          string
+	FullName        string
+	Email           string
+	IsPlatformAdmin bool
+	CompanyID       string
+	CompanyName     string
+	Role            string
+	Permissions     []string
 }
 
 // UserDTO is the public user shape returned by the API.
@@ -56,11 +58,12 @@ type CompanyDTO struct {
 
 // LoginResult is returned by a successful login.
 type LoginResult struct {
-	User         UserDTO      `json:"user"`
-	Companies    []CompanyDTO `json:"companies"`
-	AccessToken  string       `json:"access_token"`
-	RefreshToken string       `json:"refresh_token"`
-	ExpiresIn    int          `json:"expires_in"`
+	User            UserDTO      `json:"user"`
+	Companies       []CompanyDTO `json:"companies"`
+	IsPlatformAdmin bool         `json:"is_platform_admin"`
+	AccessToken     string       `json:"access_token"`
+	RefreshToken    string       `json:"refresh_token"`
+	ExpiresIn       int          `json:"expires_in"`
 }
 
 // SelectCompanyResult is returned when a company context is selected.
@@ -80,10 +83,19 @@ type TokenPair struct {
 
 // MeResult describes the current user and company context.
 type MeResult struct {
-	User           UserDTO      `json:"user"`
-	Companies      []CompanyDTO `json:"companies"`
-	CurrentCompany *CompanyDTO  `json:"current_company,omitempty"`
-	Role           string       `json:"role,omitempty"`
+	User            UserDTO      `json:"user"`
+	Companies       []CompanyDTO `json:"companies"`
+	IsPlatformAdmin bool         `json:"is_platform_admin"`
+	CurrentCompany  *CompanyDTO  `json:"current_company,omitempty"`
+	Role            string       `json:"role,omitempty"`
+}
+
+// RegisterCompanyResult is returned when a company submits a registration.
+type RegisterCompanyResult struct {
+	CompanyID   string `json:"company_id"`
+	CompanyName string `json:"company_name"`
+	Status      string `json:"status"`
+	AdminEmail  string `json:"admin_email"`
 }
 
 // PermissionsResult is returned by GET /auth/me/permissions.

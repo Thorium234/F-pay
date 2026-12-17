@@ -19,14 +19,16 @@ import (
 )
 
 type testEnv struct {
-	app      *app.App
-	companyA string
-	companyB string
-	adminA   string
-	adminB   string
-	auditorA string
-	officerA string
-	dual     string
+	app           *app.App
+	companyA      string
+	companyB      string
+	adminA        string
+	adminB        string
+	auditorA      string
+	officerA      string
+	registrarA    string
+	platformAdmin string
+	dual          string
 }
 
 func testConfig() config.Config {
@@ -52,13 +54,19 @@ func newTestEnv(t *testing.T) *testEnv {
 	companyA := testdb.SeedCompany(t, pool, "Company A")
 	companyB := testdb.SeedCompany(t, pool, "Company B")
 	env := &testEnv{
-		companyA: companyA,
-		companyB: companyB,
-		adminA:   testdb.SeedUser(t, pool, "admin-a@example.test", companyA, access.RoleCompanyAdmin),
-		adminB:   testdb.SeedUser(t, pool, "admin-b@example.test", companyB, access.RoleCompanyAdmin),
-		auditorA: testdb.SeedUser(t, pool, "auditor-a@example.test", companyA, access.RoleAuditor),
-		officerA: testdb.SeedUser(t, pool, "officer-a@example.test", companyA, access.RoleDeliveryOfficer),
-		dual:     testdb.SeedUser(t, pool, "dual@example.test", companyA, access.RoleCompanyAdmin),
+		companyA:      companyA,
+		companyB:      companyB,
+		adminA:        testdb.SeedUser(t, pool, "admin-a@example.test", companyA, access.RoleCompanyAdmin),
+		adminB:        testdb.SeedUser(t, pool, "admin-b@example.test", companyB, access.RoleCompanyAdmin),
+		auditorA:      testdb.SeedUser(t, pool, "auditor-a@example.test", companyA, access.RoleAuditor),
+		officerA:      testdb.SeedUser(t, pool, "officer-a@example.test", companyA, access.RoleDeliveryOfficer),
+		registrarA:    testdb.SeedUser(t, pool, "registrar-a@example.test", companyA, access.RoleFarmerRegistrationOffice),
+		platformAdmin: testdb.SeedUser(t, pool, "platform@example.test", "", ""),
+		dual:          testdb.SeedUser(t, pool, "dual@example.test", companyA, access.RoleCompanyAdmin),
+	}
+	if _, err := pool.Exec(context.Background(), `
+		INSERT INTO platform_admins (user_id) VALUES ($1)`, env.platformAdmin); err != nil {
+		t.Fatalf("seed platform admin: %v", err)
 	}
 	// Give the dual user a second membership in company B.
 	if _, err := pool.Exec(context.Background(), `
@@ -150,9 +158,10 @@ type loginData struct {
 		ID   string `json:"id"`
 		Name string `json:"name"`
 	} `json:"companies"`
-	AccessToken  string `json:"access_token"`
-	RefreshToken string `json:"refresh_token"`
-	ExpiresIn    int    `json:"expires_in"`
+	IsPlatformAdmin bool   `json:"is_platform_admin"`
+	AccessToken     string `json:"access_token"`
+	RefreshToken    string `json:"refresh_token"`
+	ExpiresIn       int    `json:"expires_in"`
 }
 
 type selectData struct {

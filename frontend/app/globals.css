@@ -546,6 +546,135 @@ tbody tr:last-child td {
   color: #64748b;
 }
 
+.badge-suspended {
+  background: #fdf1dd;
+  color: #b45309;
+}
+
+.badge-pending_verification {
+  background: #e8f0fe;
+  color: #1d4ed8;
+}
+
+/* Farmers */
+.farmers-form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.farmers-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.farmer-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 220px;
+  max-width: 360px;
+  padding: 8px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--brand-ring);
+}
+
+.inline-error {
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.inline-warning {
+  font-size: 12.5px;
+  color: #b45309;
+}
+
+.inline-muted {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.register-card {
+  max-width: 560px;
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Bank accounts */
+.bank-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.bank-section h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.bank-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.bank-item {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bank-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bank-meta {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.bank-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
 /* Empty and loading */
 .empty-state {
   padding: 30px 16px;
@@ -792,6 +921,10 @@ tbody tr:last-child td {
   .form-grid .field-action {
     grid-column: 1 / -1;
   }
+
+  .farmers-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (max-width: 760px) {
@@ -836,7 +969,8 @@ tbody tr:last-child td {
   }
 
   .form-grid,
-  .create-grid {
+  .create-grid,
+  .farmers-form-grid {
     grid-template-columns: 1fr;
   }
 

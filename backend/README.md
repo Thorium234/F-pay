@@ -1,14 +1,17 @@
 # F-Pay Go Backend
 
-Authoritative backend for F-Pay. This first slice contains:
+Authoritative backend for F-Pay. Implemented slices:
 
 - Health and readiness endpoints.
 - Authentication with company context (JWT access tokens, rotating refresh tokens).
-- Role permissions for company users.
+- Company self-registration and platform administrator approval/rejection.
+- Role permissions for company users and platform administrators.
+- Farmer management: registration, company-farmer relationships, search, duplicate check, update with audit reason and deactivation.
+- Farmer bank accounts: add/update/verify/set primary; account numbers encrypted with AES-256-GCM and keyed HMAC fingerprints, masked in responses and audit values.
 - SMS notification module: templates, outbox, background worker, retry, audit records.
 - PostgreSQL migrations applied automatically at startup.
 
-See [../docs/api/notifications.md](../docs/api/notifications.md) for the implemented API.
+See [../docs/api/farmers.md](../docs/api/farmers.md), [../docs/api/platform.md](../docs/api/platform.md) and [../docs/api/notifications.md](../docs/api/notifications.md) for the implemented API.
 
 ## Requirements
 
@@ -23,18 +26,21 @@ backend/
 ├── cmd/
 │   ├── api/          # HTTP server + SMS worker
 │   └── seed/         # Development seed: company, admin user, default SMS templates
-├── migrations/       # Embedded SQL migrations (0001_foundation.sql)
+├── migrations/       # Embedded SQL migrations (0001–0004)
 ├── internal/
 │   ├── access/       # Roles and permissions
 │   ├── app/          # Wiring and router
 │   ├── audit/        # Append-only audit writer
-│   ├── auth/         # Login, tokens, company selection, middleware
+│   ├── auth/         # Login, company registration, tokens, company selection, middleware
 │   ├── config/       # Environment configuration with validation
 │   ├── database/     # Pool and migration runner
+│   ├── farmers/      # Farmer registration, search, relationships, bank accounts, handlers
 │   ├── httpx/        # Response envelope and errors
 │   ├── middleware/   # Request ID, logging, recovery
 │   ├── notifications/# Templates, outbox, worker, handlers
 │   │   └── sms/      # SMS provider interface + development log adapter
+│   ├── platform/     # Platform administrator company approval
+│   ├── secure/       # Field encryption (AES-256-GCM) + keyed fingerprints
 │   └── testdb/       # PostgreSQL test schema helper
 └── go.mod
 ```
@@ -67,7 +73,11 @@ go test ./...
 TEST_DATABASE_URL="postgres://fpay:password@127.0.0.1:5432/fpay_test?sslmode=disable" go test ./...
 ```
 
-Integration tests cover the SMS outbox, retry/back-off, dedupe, template versioning, tenant isolation, auth token rotation/reuse detection, RBAC and HTTP status/error envelopes.
+Integration tests cover company registration and approval, farmer management, bank accounts (encryption, masking, verification, primary selection), the SMS outbox, retry/back-off, dedupe, template versioning, tenant isolation, auth token rotation/reuse detection, RBAC and HTTP status/error envelopes.
+
+## Sensitive fields
+
+`FIELD_ENCRYPTION_KEY` (base64 of 32 random bytes, for example `openssl rand -base64 32`) encrypts sensitive fields such as farmer bank account numbers. It is required in production. In development, when it is not set, a key is derived from `JWT_SECRET` (never use that fallback in production). Rotate the key only with a re-encryption plan, because stored values cannot be decrypted with a different key.
 
 ## SMS provider
 
