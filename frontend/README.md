@@ -7,7 +7,7 @@ One Next.js App Router application provides both the browser UI and the Backend-
 - `/login` — one sign in form for everyone: company users, platform administrators and newly approved companies. Shows the company picker when the user belongs to more than one company.
 - `/register` — company self-registration. The company waits for platform administrator approval before sign in works.
 - `/platform` — platform administrator console: list companies, approve or reject pending registrations.
-- `/farmers` — farmer management: register farmers, check duplicate phones, search and filter the company farmer list, edit farmer details with an audit reason, deactivate farmers, and manage farmer bank accounts (add, verify, set primary; numbers are masked).
+- `/farmers` — farmer management: register farmers, check duplicate phones, search and filter the company farmer list, edit farmer details with an audit reason, deactivate farmers, and manage farmer bank accounts (add, edit with a required reason, verify, set primary; numbers are masked).
 - `/notifications` — SMS console: queue a test SMS from a template, follow notification status, retry failed SMS, and create/edit/activate/deactivate company templates.
 - `/` — sends signed-in users to `/farmers` or `/platform` (platform admin without a company); middleware redirects signed-out users to `/login`.
 
@@ -42,6 +42,16 @@ One Next.js App Router application provides both the browser UI and the Backend-
 | `GET /api/platform/companies` | Platform admin: list companies |
 | `POST /api/platform/companies/[id]/approve` | Platform admin: approve a pending company |
 | `POST /api/platform/companies/[id]/reject` | Platform admin: reject a pending company |
+
+### Bank account Edit action
+
+Each bank account has an **Edit** button in the farmer details bank accounts section. The inline form lets staff fix a wrong account number, account name, bank name, bank code or branch.
+
+- A reason is required. The form sends `PATCH /api/farmers/[id]/bank-accounts/[accountId]` with the changed fields and the reason.
+- The current account number is never shown. Leaving the new account number blank keeps the current number.
+- If no field changes, or the reason is empty, the form shows an error and sends nothing.
+- Changing the account number to a different value resets verification to `PENDING` and clears the verified date. The account shows `Pending verification` again and staff must mark it verified again after checking the new number.
+- Changing only the bank name, account name, bank code or branch does not reset verification.
 
 ## Auth and security notes
 

@@ -179,13 +179,29 @@ Bank account response object (the raw account number is never returned):
 
 `PATCH /farmers/{id}/bank-accounts/{accountId}`
 
-Provide one or more of `bank_name`, `bank_code`, `account_name`, `account_number`, `branch_name`, plus a required `reason`. An empty `bank_code` or `branch_name` clears it. Changing the account number resets `verification_status` to `PENDING` and clears `verified_at`. Audit action: `BANK_ACCOUNT_UPDATED` with masked previous and new values.
+Use this endpoint to fix a wrong account number, account name or other bank details. Provide one or more of `bank_name`, `bank_code`, `account_name`, `account_number`, `branch_name`, plus a required `reason` (max 500 characters). At least one field is required in addition to `reason`.
+
+```json
+{
+  "account_name": "John Kamau Mwangi",
+  "account_number": "0123459999",
+  "reason": "Wrong account number on the farmer form"
+}
+```
+
+- `bank_name` (max 150) and `account_name` (max 200) cannot be empty when supplied.
+- `account_number` must be 4 to 20 digits when supplied. It is encrypted again and gets a new keyed HMAC fingerprint. The plaintext number is never stored or returned.
+- An empty `bank_code` or `branch_name` clears that field.
+- **Verification reset:** changing the account number to a different value resets `verification_status` to `PENDING` and clears `verified_at`. The account must be verified again before it is treated as verified. Sending the same account number keeps the current verification status.
+- Changing only `bank_name`, `account_name`, `bank_code` or `branch_name` does not change `verification_status` or `verified_at`. A verified account stays verified after a name-only change.
+- Audit action: `BANK_ACCOUNT_UPDATED` with the `reason`, masked account numbers in the previous and new values, and the other changed fields.
+- Errors: `422 VALIDATION_ERROR` (missing reason, no fields, bad account number, text too long), `404 FARMER_NOT_FOUND` or `404 BANK_ACCOUNT_NOT_FOUND`, `409 BANK_ACCOUNT_EXISTS` (the new account number is already on this farmer).
 
 ### 3.3 Verify bank account
 
 `POST /farmers/{id}/bank-accounts/{accountId}/verify`
 
-Sets `verification_status` to `VERIFIED` and records `verified_at`. Audit action: `BANK_ACCOUNT_VERIFIED`. Returns `409 BANK_ACCOUNT_ALREADY_VERIFIED` if already verified.
+Sets `verification_status` to `VERIFIED` and records `verified_at`. Use this again after an account number change resets an account to `PENDING`. Audit action: `BANK_ACCOUNT_VERIFIED`. Returns `409 BANK_ACCOUNT_ALREADY_VERIFIED` if already verified.
 
 ### 3.4 Set primary bank account
 
@@ -197,6 +213,7 @@ Unknown accounts, accounts under another farmer, or farmers in another company r
 
 ## 4. Frontend
 
-- Screen: `/farmers` in `frontend/app/(console)/farmers/`. Farmer details include a bank accounts section (masked list, add form, mark verified, set primary).
+- Screen: `/farmers` in `frontend/app/(console)/farmers/`. Farmer details include a bank accounts section: masked list, add form, **Edit**, mark verified and set primary.
+- **Edit action:** each bank account has an **Edit** button that opens an inline form. Staff can change the bank name, account name, bank code, branch or enter a new account number, and must enter a reason. The current account number is never shown; leaving the new account number blank keeps the current number. The form sends `PATCH /api/farmers/[id]/bank-accounts/[accountId]`. After a new account number is saved, the UI shows the account as `Pending verification` again and the success message says verification is pending. No change or an empty reason shows an error and sends nothing.
 - BFF routes: `GET|POST /api/farmers`, `GET|PATCH /api/farmers/[id]`, `POST /api/farmers/[id]/deactivate`, `POST /api/farmers/check-duplicate`, `GET|POST /api/farmers/[id]/bank-accounts`, `PATCH /api/farmers/[id]/bank-accounts/[accountId]`, `POST /api/farmers/[id]/bank-accounts/[accountId]/verify`, `POST /api/farmers/[id]/bank-accounts/[accountId]/set-primary`.
 - The BFF only forwards requests and keeps the session cookies; all rules stay in Go.
