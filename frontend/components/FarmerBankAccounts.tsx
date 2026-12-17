@@ -28,6 +28,16 @@ export default function FarmerBankAccounts({ companyFarmerId }: { companyFarmerI
   const [formErrors, setFormErrors] = useState<string[]>([]);
   const [actionId, setActionId] = useState<string | null>(null);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editBankName, setEditBankName] = useState("");
+  const [editBankCode, setEditBankCode] = useState("");
+  const [editAccountName, setEditAccountName] = useState("");
+  const [editAccountNumber, setEditAccountNumber] = useState("");
+  const [editBranchName, setEditBranchName] = useState("");
+  const [editReason, setEditReason] = useState("");
+  const [editErrors, setEditErrors] = useState<string[]>([]);
+  const [editSaving, setEditSaving] = useState(false);
+
   const base = `/api/farmers/${encodeURIComponent(companyFarmerId)}/bank-accounts`;
 
   const loadAccounts = useCallback(async () => {
@@ -89,6 +99,76 @@ export default function FarmerBankAccounts({ companyFarmerId }: { companyFarmerI
     setAccountNumber("");
     setBranchName("");
     setIsPrimary(false);
+    void loadAccounts();
+  }
+
+  function openEdit(account: BankAccount) {
+    setEditingId(account.id);
+    setEditBankName(account.bank_name);
+    setEditBankCode(account.bank_code ?? "");
+    setEditAccountName(account.account_name);
+    setEditAccountNumber("");
+    setEditBranchName(account.branch_name ?? "");
+    setEditReason("");
+    setEditErrors([]);
+    setFeedback(null);
+  }
+
+  function closeEdit() {
+    setEditingId(null);
+    setEditErrors([]);
+  }
+
+  async function handleEdit(event: FormEvent<HTMLFormElement>, account: BankAccount) {
+    event.preventDefault();
+    setEditErrors([]);
+    setFeedback(null);
+    const local: string[] = [];
+    const newNumber = editAccountNumber.trim();
+    if (!editBankName.trim()) local.push("Bank name is required.");
+    if (!editAccountName.trim()) local.push("Account name is required.");
+    if (newNumber !== "" && !/^[0-9]{4,20}$/.test(newNumber)) {
+      local.push("Account number must be 4 to 20 digits.");
+    }
+    if (newNumber === "" && editBankName.trim() === account.bank_name && editAccountName.trim() === account.account_name && editBankCode.trim() === (account.bank_code ?? "") && editBranchName.trim() === (account.branch_name ?? "")) {
+      local.push("Change at least one field before saving. Leave the account number blank to keep the current number.");
+    }
+    if (!editReason.trim()) {
+      local.push("A reason is required to change bank account details.");
+    }
+    if (local.length > 0) {
+      setEditErrors(local);
+      return;
+    }
+    setEditSaving(true);
+    const body: Record<string, unknown> = {
+      bank_name: editBankName.trim(),
+      bank_code: editBankCode.trim(),
+      account_name: editAccountName.trim(),
+      branch_name: editBranchName.trim(),
+      reason: editReason.trim(),
+    };
+    if (newNumber !== "") {
+      body.account_number = newNumber;
+    }
+    const res = await apiFetch<BankAccount>(`${base}/${encodeURIComponent(account.id)}`, {
+      method: "PATCH",
+      body,
+    });
+    setEditSaving(false);
+    if (!res.success || !res.data) {
+      setEditErrors(errorLines(res.message ?? "Bank account was not updated.", res.error?.details));
+      return;
+    }
+    setEditingId(null);
+    setFeedback({
+      tone: "success",
+      lines: [
+        res.data.verification_status === "PENDING" && account.verification_status === "VERIFIED"
+          ? `Bank account ${res.data.account_number_masked} updated. The account number changed, so verification is pending again.`
+          : `Bank account ${res.data.account_number_masked} updated.`,
+      ],
+    });
     void loadAccounts();
   }
 
@@ -183,6 +263,15 @@ export default function FarmerBankAccounts({ companyFarmerId }: { companyFarmerI
                 </div>
               </div>
               <div className="bank-actions">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => openEdit(account)}
+                  disabled={actionId !== null || editSaving}
+                  aria-expanded={editingId === account.id}
+                >
+                  {editingId === account.id ? "Close edit" : "Edit"}
+                </button>
                 {account.verification_status !== "VERIFIED" ? (
                   <button
                     type="button"
@@ -204,6 +293,119 @@ export default function FarmerBankAccounts({ companyFarmerId }: { companyFarmerI
                   </button>
                 ) : null}
               </div>
+              {editingId === account.id ? (
+                <form className="bank-edit" onSubmit={(event) => void handleEdit(event, account)} noValidate>
+                  <h4>Edit bank account</h4>
+                  <p className="card-desc">
+                    Fix a wrong account number, account name or bank details. A reason is required and saved in
+                    the audit log. The account number is never shown; leave it blank to keep the current
+                    number ({account.account_number_masked}).
+                  </p>
+                  {editErrors.length > 0 ? (
+                    <div className="alert alert-error" role="alert">
+                      <strong>Bank account was not updated.</strong>
+                      <ul>
+                        {editErrors.map((line, index) => (
+                          <li key={index}>{line}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  <div className="farmers-form-grid">
+                    <div className="field">
+                      <label htmlFor={`edit-bank-name-${account.id}`}>Bank name</label>
+                      <input
+                        id={`edit-bank-name-${account.id}`}
+                        type="text"
+                        value={editBankName}
+                        onChange={(event) => setEditBankName(event.target.value)}
+                        autoComplete="off"
+                        required
+                        disabled={editSaving}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`edit-account-name-${account.id}`}>Account name</label>
+                      <input
+                        id={`edit-account-name-${account.id}`}
+                        type="text"
+                        value={editAccountName}
+                        onChange={(event) => setEditAccountName(event.target.value)}
+                        autoComplete="off"
+                        required
+                        disabled={editSaving}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`edit-account-number-${account.id}`}>New account number</label>
+                      <input
+                        id={`edit-account-number-${account.id}`}
+                        type="text"
+                        inputMode="numeric"
+                        value={editAccountNumber}
+                        onChange={(event) => setEditAccountNumber(event.target.value)}
+                        placeholder={`Leave blank to keep ${account.account_number_masked}`}
+                        autoComplete="off"
+                        disabled={editSaving}
+                      />
+                      <span className="hint">
+                        4 to 20 digits. A new number needs verification again.
+                      </span>
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`edit-bank-code-${account.id}`}>Bank code</label>
+                      <input
+                        id={`edit-bank-code-${account.id}`}
+                        type="text"
+                        value={editBankCode}
+                        onChange={(event) => setEditBankCode(event.target.value)}
+                        placeholder="Optional"
+                        autoComplete="off"
+                        disabled={editSaving}
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`edit-branch-${account.id}`}>Branch</label>
+                      <input
+                        id={`edit-branch-${account.id}`}
+                        type="text"
+                        value={editBranchName}
+                        onChange={(event) => setEditBranchName(event.target.value)}
+                        placeholder="Optional"
+                        autoComplete="off"
+                        disabled={editSaving}
+                      />
+                    </div>
+                    <div className="field field-wide">
+                      <label htmlFor={`edit-reason-${account.id}`}>Reason for this change</label>
+                      <input
+                        id={`edit-reason-${account.id}`}
+                        type="text"
+                        value={editReason}
+                        onChange={(event) => setEditReason(event.target.value)}
+                        placeholder="Example: wrong account number on the farmer form"
+                        autoComplete="off"
+                        required
+                        disabled={editSaving}
+                      />
+                      <span className="hint">Required. Saved in the audit log.</span>
+                    </div>
+                  </div>
+                  <div className="create-footer">
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={closeEdit}
+                      disabled={editSaving}
+                    >
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn btn-primary" disabled={editSaving}>
+                      {editSaving ? "Saving…" : "Save changes"}
+                    </button>
+                  </div>
+                </form>
+              ) : null}
             </article>
           ))}
         </div>

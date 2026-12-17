@@ -675,6 +675,23 @@ tbody tr:last-child td {
   align-items: center;
 }
 
+.bank-edit {
+  flex-basis: 100%;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+
+.bank-edit h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 680;
+}
+
+.field-wide {
+  grid-column: 1 / -1;
+}
+
 /* Empty and loading */
 .empty-state {
   padding: 30px 16px;
