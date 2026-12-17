@@ -25,7 +25,7 @@ See [../docs/api/farmers.md](../docs/api/farmers.md), [../docs/api/platform.md](
 backend/
 ├── cmd/
 │   ├── api/          # HTTP server + SMS worker
-│   └── seed/         # Development seed: company, admin user, default SMS templates
+│   └── seed/         # Development seed: company, admin user, platform admin grant, default SMS templates
 ├── migrations/       # Embedded SQL migrations (0001–0004)
 ├── internal/
 │   ├── access/       # Roles and permissions
@@ -51,17 +51,21 @@ backend/
 cd backend
 export DATABASE_URL="postgres://fpay:password@127.0.0.1:5432/fpay?sslmode=disable"
 export JWT_SECRET="$(openssl rand -base64 48)"
+export FIELD_ENCRYPTION_KEY="$(openssl rand -base64 32)"
 export SEED_ADMIN_EMAIL="admin@example.co.ke"
 export SEED_ADMIN_PASSWORD="choose-a-strong-password"
 
 # Optional: create a dev company, an admin user and 4 default SMS templates.
+# Adds the seeded admin to platform_admins unless SEED_PLATFORM_ADMIN=false.
 go run ./cmd/seed
 
 # Starts the API on :8080 and the SMS worker in the same process.
 HTTP_ADDR=:8080 go run ./cmd/api
 ```
 
-The server applies pending migrations on startup. The seed command is idempotent for the company, membership and templates; an existing user's password is not changed.
+The server applies pending migrations on startup. The seed command is idempotent for the company, membership, platform admin grant and templates; an existing user's password is not changed.
+
+Platform approval access is granted only through the `platform_admins` table. The seed sets it for the seeded admin by default (`SEED_PLATFORM_ADMIN=true`). In production, add the user ID with a controlled database script; there is no public endpoint to grant platform administrator access.
 
 ## Tests
 

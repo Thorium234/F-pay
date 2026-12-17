@@ -1,10 +1,10 @@
 # Implemented API: Authentication and SMS Notifications
 
-**Status:** First implementation slice. Covers authentication, company context, SMS notification templates and the SMS notification outbox.
+**Status:** Authentication, company context, SMS notification templates and the SMS notification outbox. Company registration and platform approval are in `docs/api/platform.md`; farmer management and bank accounts are in `docs/api/farmers.md`.
 **Backend:** Go (`backend/`)
 **BFF + frontend:** Next.js App Router (`frontend/`). BFF route handlers live in `frontend/app/api/`.
 
-Everything below matches the code in `backend/internal/auth`, `backend/internal/notifications` and `frontend/app/api`.
+Everything below matches the code in `backend/internal/auth`, `backend/internal/notifications` and `frontend/app/api`. For the complete list of BFF routes, see `frontend/README.md`.
 
 ---
 
@@ -28,7 +28,8 @@ The browser never calls the Go API directly. It calls the BFF, which forwards re
 - Tokens are never returned to browser JavaScript.
 - When Go returns `401`, the BFF tries `/auth/refresh` once and retries the request. If refresh fails, cookies are cleared and the BFF returns `401 SESSION_EXPIRED`.
 - CSRF: double-submit cookie + header. When `Origin` is sent, the BFF also requires a same-origin signal (`Sec-Fetch-Site: same-origin`, a matching host, or a configured `BFF_ALLOWED_ORIGINS`).
-- BFF data routes: `POST /api/auth/login`, `POST /api/auth/select-company`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/csrf`, `GET /api/notifications`, `GET /api/notifications/{id}`, `POST /api/notifications/test`, `POST /api/notifications/{id}/retry`, `GET|POST /api/notification-templates`, `PATCH /api/notification-templates/{id}`.
+- Auth BFF routes in this slice: `POST /api/auth/login`, `POST /api/auth/register-company`, `POST /api/auth/select-company`, `POST /api/auth/logout`, `GET /api/auth/me`, `GET /api/auth/csrf`. Registration rules are in `docs/api/platform.md`.
+- SMS BFF routes in this slice: `GET /api/notifications`, `GET /api/notifications/{id}`, `POST /api/notifications/test`, `POST /api/notifications/{id}/retry`, `GET|POST /api/notification-templates`, `PATCH /api/notification-templates/{id}`.
 
 ---
 
@@ -38,7 +39,8 @@ All responses use the standard envelope from `API_SPEC.md` §5.
 
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| POST | `/auth/login` | Public (rate limited) | Verify email + password, return user, companies and tokens |
+| POST | `/auth/login` | Public (rate limited) | Verify email + password, return user, companies, `is_platform_admin` and tokens |
+| POST | `/auth/register-company` | Public (rate limited) | Create a `PENDING` company and its `COMPANY_ADMIN` user; see `docs/api/platform.md` |
 | POST | `/auth/refresh` | Refresh token in body | Rotate refresh token and issue a new token pair |
 | POST | `/auth/logout` | Refresh token in body | Revoke a refresh token |
 | POST | `/auth/select-company` | Access token | Issue a company-scoped session after membership check |
@@ -50,7 +52,8 @@ Notes:
 - Access tokens are HS256 JWTs with `sub`, `company_id` (after company selection), `iss`, `aud`, `exp`. `JWT_SECRET` must be at least 32 characters.
 - Refresh tokens are random opaque values, stored only as SHA-256 hashes. Rotation marks the old token revoked. Reuse of a revoked token revokes the whole token family for that user.
 - Company membership and role are loaded from the database on every authenticated request. A role or membership change applies immediately.
-- Login rate limit is in-memory per process (`LOGIN_RATE_LIMIT_PER_MIN`, default 10). It is not shared across instances.
+- Login rate limit is in-memory per process (`LOGIN_RATE_LIMIT_PER_MIN`, default 10). The company registration endpoint uses the same limiter with a separate bucket per client IP. Limits are not shared across instances.
+- Login returns `is_platform_admin`. A user with no active company gets `403 COMPANY_PENDING_APPROVAL` when their company is `PENDING`, or `403 NO_ACTIVE_COMPANY` when the company is rejected, suspended or missing. A platform administrator can sign in without a company.
 - `select-company` accepts an optional `refresh_token` so the BFF can retire the previous refresh token in the same step.
 
 ---
@@ -202,10 +205,12 @@ To connect a real gateway, implement `sms.Provider` (classify errors as transien
 
 ---
 
-## 7. Not in this slice yet
+## 7. Not implemented yet
 
 - Real SMS gateway adapter and delivery receipt callbacks (`DELIVERED` stays unused).
-- Farmer, delivery, payment, and USSD modules. Internal `Enqueue` exists so those modules can emit SMS from business events.
-- Audit log query endpoints, platform administration, subscriptions, reporting.
+- Delivery, payment and USSD modules. Internal `Enqueue` exists so those modules can emit SMS from business events.
+- Audit log query endpoints, subscriptions, reporting, and platform tools beyond company approval.
 - Row-level security in PostgreSQL; tenant isolation currently relies on company-scoped queries plus JWT company context and membership checks.
 - Shared rate-limit storage for multiple API instances.
+
+Implemented modules live in their own docs: `docs/api/platform.md` (company registration and approval) and `docs/api/farmers.md` (farmers and bank accounts).

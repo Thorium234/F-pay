@@ -169,7 +169,7 @@ Bank account response object (the raw account number is never returned):
 }
 ```
 
-- Required: `bank_name` (max 150), `account_name` (max 200), `account_number` (4 to 20 digits). Optional: `bank_code`, `branch_name`, `is_primary`.
+- Required: `bank_name` (max 150), `account_name` (max 200), `account_number` (4 to 20 digits). Optional: `bank_code` (max 50), `branch_name` (max 150), `is_primary`.
 - The account number is encrypted with AES-256-GCM before storage and gets a keyed HMAC fingerprint. The plaintext number is never stored or returned.
 - The first account for a farmer becomes primary automatically; `is_primary: true` replaces the current primary.
 - New accounts start as `PENDING` verification. Audit action: `BANK_ACCOUNT_ADDED` (masked number only).
