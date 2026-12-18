@@ -58,6 +58,23 @@ func (s *Service) CreateCompany(c *gin.Context) {
 		common.Fail(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to create company.", nil)
 		return
 	}
+	// New tenants start with the seeded crop catalog enabled. Companies can still
+	// adjust enabled crops later without changing global reference data.
+	_, _ = s.pool.Exec(ctx, `
+		INSERT INTO company_sectors (company_id, sector_id)
+		SELECT $1, id FROM agricultural_sectors WHERE is_active=true
+		ON CONFLICT (company_id, sector_id) DO NOTHING
+	`, id)
+	_, _ = s.pool.Exec(ctx, `
+		INSERT INTO company_crops (company_id, crop_id)
+		SELECT $1, id FROM crops WHERE is_active=true
+		ON CONFLICT (company_id, crop_id) DO NOTHING
+	`, id)
+	_, _ = s.pool.Exec(ctx, `
+		INSERT INTO company_locations (company_id, name, location_code, location_type)
+		VALUES ($1, 'Main collection centre', 'MAIN', 'COLLECTION_CENTRE')
+		ON CONFLICT (company_id, location_code) DO NOTHING
+	`, id)
 	company := map[string]interface{}{
 		"id": id, "name": req.Name, "registration_number": req.RegistrationNumber,
 		"email": req.Email, "phone": req.Phone, "address": req.Address,

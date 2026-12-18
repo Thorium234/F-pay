@@ -9,6 +9,9 @@ web/.env
 web/.env.*
 !web/.env.example
 
+# Local runtime
+.run-logs/
+
 # Build outputs
 bin/
 dist/

@@ -13,6 +13,7 @@ export default async function Home() {
           <nav>
             {session.user.isPlatformAdmin && <Link href="/admin">Platform admin</Link>}
             {session.user.companyId && <Link href="/farmers">Farmers</Link>}
+            {session.user.companyId && <Link href="/operations">Operations</Link>}
             <Link href="/login">Switch account</Link>
           </nav>
         </>

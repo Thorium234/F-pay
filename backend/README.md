@@ -2,7 +2,7 @@
 
 This is the authoritative F-Pay backend (modular monolith). It owns authentication, tenant isolation, business rules, and audit logging.
 
-## What is implemented (Phase 1 foundation)
+## What is implemented (Phase 2 agricultural operations)
 
 - Go + Gin HTTP API (`/api/v1`)
 - PostgreSQL schema migrations (SQL, applied on startup)
@@ -18,14 +18,21 @@ This is the authoritative F-Pay backend (modular monolith). It owns authenticati
   - create/list/get company farmers
 - Company locations (factories/collection centers)
 - Audit events for key actions (login, company/farmer/location creation)
+- Phase 2 agricultural operations:
+  - crop reference data and company-enabled crops
+  - delivery capture, submit/verify/reject lifecycle, corrections and disputes
+  - rate plans with immutable approved versions
+  - deduction types, advances, repayments and balances
+  - payment periods with overlap checks and open/close transitions
+  - exact calculation engine with reproducible JSON snapshots, superseded versions and farmer statements
+  - string decimal quantities and integer minor-unit money; no binary floats for financial values
 - USSD callback placeholder endpoint (NOT production-ready; requires provider signature verification)
 
 ## Not implemented yet (by design / next phases)
 
-- Deliveries, payment periods, rates/deductions, payment batches, approvals, bank disbursement, reconciliation
-- USSD session flow + provider signature verification
-- SMS notifications
-- Next.js BFF/frontend (separate app; this repo currently contains specs + backend foundation)
+- Bulk delivery imports, provider-verified USSD, SMS notifications
+- Payment batches, maker-checker batch approval, bank disbursement, reconciliation
+- Pagination/filters on list endpoints beyond simple query filters
 
 ## Quick start
 
@@ -67,6 +74,14 @@ On first run the server:
 - `POST /api/v1/companies/:companyId/farmers`
 - `GET /api/v1/companies/:companyId/farmers`
 - `GET /api/v1/companies/:companyId/farmers/:farmerId`
+- `GET|POST /api/v1/companies/:companyId/deliveries`
+- `POST /api/v1/companies/:companyId/deliveries/:deliveryId/verify`
+- `GET|POST /api/v1/companies/:companyId/payment-rate-plans`
+- `POST /api/v1/companies/:companyId/payment-rate-versions/:versionId/approve`
+- `GET|POST /api/v1/companies/:companyId/payment-periods`
+- `POST /api/v1/companies/:companyId/payment-periods/:periodId/calculations`
+- `GET /api/v1/companies/:companyId/payment-calculations/:calculationId`
+- `GET /api/v1/companies/:companyId/farmers/:farmerId/statement`
 
 ## Notes / safety
 

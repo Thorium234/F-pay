@@ -35,16 +35,16 @@ type createFarmerRequest struct {
 	Ward           string `json:"ward"`
 	Village        string `json:"village"`
 	// Company relationship fields
-	FarmerNumber         string `json:"farmer_number"`
-	DefaultLocationID    string `json:"default_location_id"`
-	PreferredPayment     string `json:"preferred_payment_method"`
-	BankName             string `json:"bank_name"`
-	BankBranch           string `json:"bank_branch"`
-	BankAccountNumber    string `json:"bank_account_number"`
-	BankAccountName      string `json:"bank_account_name"`
-	MobileMoneyProvider  string `json:"mobile_money_provider"`
-	MobileMoneyNumber    string `json:"mobile_money_number"`
-	Notes                string `json:"notes"`
+	FarmerNumber        string `json:"farmer_number"`
+	DefaultLocationID   string `json:"default_location_id"`
+	PreferredPayment    string `json:"preferred_payment_method"`
+	BankName            string `json:"bank_name"`
+	BankBranch          string `json:"bank_branch"`
+	BankAccountNumber   string `json:"bank_account_number"`
+	BankAccountName     string `json:"bank_account_name"`
+	MobileMoneyProvider string `json:"mobile_money_provider"`
+	MobileMoneyNumber   string `json:"mobile_money_number"`
+	Notes               string `json:"notes"`
 }
 
 func (s *Service) Create(c *gin.Context) {
@@ -151,14 +151,14 @@ func (s *Service) Create(c *gin.Context) {
 	}
 
 	data := map[string]interface{}{
-		"id": companyFarmerID,
-		"company_id": companyID,
-		"global_farmer_id": globalFarmerID,
-		"farmer_number": req.FarmerNumber,
-		"first_name": req.FirstName,
-		"last_name": req.LastName,
-		"phone": req.Phone,
-		"status": "ACTIVE",
+		"id":                       companyFarmerID,
+		"company_id":               companyID,
+		"global_farmer_id":         globalFarmerID,
+		"farmer_number":            req.FarmerNumber,
+		"first_name":               req.FirstName,
+		"last_name":                req.LastName,
+		"phone":                    req.Phone,
+		"status":                   "ACTIVE",
 		"preferred_payment_method": req.PreferredPayment,
 	}
 	_ = audit.Record(ctx, s.pool, audit.Event{
@@ -195,25 +195,25 @@ func (s *Service) List(c *gin.Context) {
 	}
 	defer rows.Close()
 	type item struct {
-		ID                   uuid.UUID  `json:"id"`
-		CompanyID            uuid.UUID  `json:"company_id"`
-		GlobalFarmerID       uuid.UUID  `json:"global_farmer_id"`
-		FarmerNumber         string     `json:"farmer_number"`
-		Status               string     `json:"status"`
-		PreferredPayment     string     `json:"preferred_payment_method"`
-		KYCStatus            string     `json:"kyc_status"`
-		DefaultLocationID    *uuid.UUID `json:"default_location_id,omitempty"`
-		BankName             string     `json:"bank_name"`
-		MobileMoneyNumber    string     `json:"mobile_money_number"`
-		FirstName            string     `json:"first_name"`
-		LastName             string     `json:"last_name"`
-		OtherNames           string     `json:"other_names"`
-		Phone                string     `json:"phone"`
-		NationalID           string     `json:"national_id"`
-		County               string     `json:"county"`
-		Village              string     `json:"village"`
-		CreatedAt            time.Time  `json:"created_at"`
-		UpdatedAt            time.Time  `json:"updated_at"`
+		ID                uuid.UUID  `json:"id"`
+		CompanyID         uuid.UUID  `json:"company_id"`
+		GlobalFarmerID    uuid.UUID  `json:"global_farmer_id"`
+		FarmerNumber      string     `json:"farmer_number"`
+		Status            string     `json:"status"`
+		PreferredPayment  string     `json:"preferred_payment_method"`
+		KYCStatus         string     `json:"kyc_status"`
+		DefaultLocationID *uuid.UUID `json:"default_location_id,omitempty"`
+		BankName          string     `json:"bank_name"`
+		MobileMoneyNumber string     `json:"mobile_money_number"`
+		FirstName         string     `json:"first_name"`
+		LastName          string     `json:"last_name"`
+		OtherNames        string     `json:"other_names"`
+		Phone             string     `json:"phone"`
+		NationalID        string     `json:"national_id"`
+		County            string     `json:"county"`
+		Village           string     `json:"village"`
+		CreatedAt         time.Time  `json:"created_at"`
+		UpdatedAt         time.Time  `json:"updated_at"`
 	}
 	out := []item{}
 	for rows.Next() {
@@ -243,29 +243,29 @@ func (s *Service) Get(c *gin.Context) {
 	}
 	ctx := c.Request.Context()
 	var it struct {
-		ID                   uuid.UUID  `json:"id"`
-		CompanyID            uuid.UUID  `json:"company_id"`
-		GlobalFarmerID       uuid.UUID  `json:"global_farmer_id"`
-		FarmerNumber         string     `json:"farmer_number"`
-		Status               string     `json:"status"`
-		PreferredPayment     string     `json:"preferred_payment_method"`
-		KYCStatus            string     `json:"kyc_status"`
-		DefaultLocationID    *uuid.UUID `json:"default_location_id,omitempty"`
-		BankName             string     `json:"bank_name"`
-		BankBranch           string     `json:"bank_branch"`
-		BankAccountNumber    string     `json:"bank_account_number"`
-		BankAccountName      string     `json:"bank_account_name"`
-		MobileMoneyProvider  string     `json:"mobile_money_provider"`
-		MobileMoneyNumber    string     `json:"mobile_money_number"`
-		FirstName            string     `json:"first_name"`
-		LastName             string     `json:"last_name"`
-		OtherNames           string     `json:"other_names"`
-		Phone                string     `json:"phone"`
-		NationalID           string     `json:"national_id"`
-		County               string     `json:"county"`
-		Village              string     `json:"village"`
-		CreatedAt            time.Time  `json:"created_at"`
-		UpdatedAt            time.Time  `json:"updated_at"`
+		ID                  uuid.UUID  `json:"id"`
+		CompanyID           uuid.UUID  `json:"company_id"`
+		GlobalFarmerID      uuid.UUID  `json:"global_farmer_id"`
+		FarmerNumber        string     `json:"farmer_number"`
+		Status              string     `json:"status"`
+		PreferredPayment    string     `json:"preferred_payment_method"`
+		KYCStatus           string     `json:"kyc_status"`
+		DefaultLocationID   *uuid.UUID `json:"default_location_id,omitempty"`
+		BankName            string     `json:"bank_name"`
+		BankBranch          string     `json:"bank_branch"`
+		BankAccountNumber   string     `json:"bank_account_number"`
+		BankAccountName     string     `json:"bank_account_name"`
+		MobileMoneyProvider string     `json:"mobile_money_provider"`
+		MobileMoneyNumber   string     `json:"mobile_money_number"`
+		FirstName           string     `json:"first_name"`
+		LastName            string     `json:"last_name"`
+		OtherNames          string     `json:"other_names"`
+		Phone               string     `json:"phone"`
+		NationalID          string     `json:"national_id"`
+		County              string     `json:"county"`
+		Village             string     `json:"village"`
+		CreatedAt           time.Time  `json:"created_at"`
+		UpdatedAt           time.Time  `json:"updated_at"`
 	}
 	err = s.pool.QueryRow(ctx, `
 		SELECT cf.id, cf.company_id, cf.global_farmer_id, cf.farmer_number, cf.status,

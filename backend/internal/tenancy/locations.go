@@ -96,5 +96,3 @@ func (s *Service) ListLocations(c *gin.Context) {
 	}
 	common.OK(c, http.StatusOK, "ok", out)
 }
-
-

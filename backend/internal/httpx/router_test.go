@@ -29,6 +29,22 @@ func TestProtectedRouteRequiresAuth(t *testing.T) {
 	}
 }
 
+func TestPhase2RoutesRequireAuth(t *testing.T) {
+	paths := []string{
+		"/api/v1/companies/00000000-0000-0000-0000-000000000001/deliveries",
+		"/api/v1/companies/00000000-0000-0000-0000-000000000001/payment-rate-plans",
+		"/api/v1/companies/00000000-0000-0000-0000-000000000001/payment-periods",
+		"/api/v1/companies/00000000-0000-0000-0000-000000000001/farmers/00000000-0000-0000-0000-000000000002/statement",
+	}
+	for _, path := range paths {
+		res := httptest.NewRecorder()
+		testRouter().ServeHTTP(res, httptest.NewRequest(http.MethodGet, path, nil))
+		if res.Code != http.StatusUnauthorized {
+			t.Errorf("%s status = %d, want 401; body=%s", path, res.Code, res.Body.String())
+		}
+	}
+}
+
 func TestUnknownRouteReturnsNotFound(t *testing.T) {
 	res := httptest.NewRecorder()
 	testRouter().ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/does-not-exist", nil))

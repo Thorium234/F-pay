@@ -21,7 +21,15 @@ cd backend; Copy-Item .env.example .env; go run ./cmd/api
 cd web; Copy-Item .env.example .env.local; npm install; npm run dev
 ```
 
+Or run everything with one script (starts PostgreSQL + backend + frontend):
+
+```bash
+./start-local.sh
+```
+
 Open `http://localhost:3000`. The backend applies database migrations on startup and creates a bootstrap platform admin from `.env`.
+
+Local database credentials used by the script and Docker Compose: user `root`, password `root`, database `fpay`.
 
 ### Option B — No Docker (Go, PostgreSQL and Node.js already installed)
 
@@ -29,8 +37,9 @@ Make sure PostgreSQL is running and create an empty database first:
 
 ```powershell
 # Windows PowerShell (psql is included with PostgreSQL)
-psql -U postgres -c "CREATE DATABASE fpay;"
-$env:DATABASE_URL="postgres://postgres:postgres@localhost:5432/fpay?sslmode=disable"
+psql -U postgres -c "CREATE ROLE root LOGIN PASSWORD 'root' SUPERUSER;"
+psql -U root -d postgres -c "CREATE DATABASE fpay OWNER root;"
+$env:DATABASE_URL="postgres://root:root@localhost:5432/fpay?sslmode=disable"
 
 cd backend; Copy-Item .env.example .env; go run ./cmd/api
 ```
@@ -44,6 +53,14 @@ cd web; Copy-Item .env.example .env.local; npm install; npm run dev
 If your PostgreSQL user/password differs, update `DATABASE_URL` in `backend/.env` before starting the backend.
 
 For macOS/Linux equivalents and more detail, see `DEVELOPMENT.md`.
+
+## Currently implemented
+
+- Phase 1 foundation: auth, tenant isolation, companies, users, locations, farmers.
+- Phase 2 agricultural operations: crops, deliveries and verification, corrections/disputes, rate plans and approvals, deductions/advances, payment periods, exact calculation snapshots and reproducible farmer statements.
+- The Go backend owns all financial calculations. The Next.js BFF only forwards authenticated requests.
+
+Open `/operations` after signing in to record deliveries, approve a rate, run calculations for a period and inspect a farmer statement.
 
 ---
 
