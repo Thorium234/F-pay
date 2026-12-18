@@ -9,6 +9,44 @@ The platform initially targets agricultural companies in Kenya, particularly sug
 
 ---
 
+## Quick start (local development)
+
+### Option A — Docker available (recommended)
+
+Start PostgreSQL, then run the Go backend and the Next.js web app in separate terminals:
+
+```powershell
+docker compose up -d postgres
+cd backend; Copy-Item .env.example .env; go run ./cmd/api
+cd web; Copy-Item .env.example .env.local; npm install; npm run dev
+```
+
+Open `http://localhost:3000`. The backend applies database migrations on startup and creates a bootstrap platform admin from `.env`.
+
+### Option B — No Docker (Go, PostgreSQL and Node.js already installed)
+
+Make sure PostgreSQL is running and create an empty database first:
+
+```powershell
+# Windows PowerShell (psql is included with PostgreSQL)
+psql -U postgres -c "CREATE DATABASE fpay;"
+$env:DATABASE_URL="postgres://postgres:postgres@localhost:5432/fpay?sslmode=disable"
+
+cd backend; Copy-Item .env.example .env; go run ./cmd/api
+```
+
+In another terminal:
+
+```powershell
+cd web; Copy-Item .env.example .env.local; npm install; npm run dev
+```
+
+If your PostgreSQL user/password differs, update `DATABASE_URL` in `backend/.env` before starting the backend.
+
+For macOS/Linux equivalents and more detail, see `DEVELOPMENT.md`.
+
+---
+
 ## 1. The Problem
 
 Agricultural companies work with hundreds or thousands of farmers who supply produce throughout the year.
